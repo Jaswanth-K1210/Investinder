@@ -1,0 +1,23 @@
+:root {
+  color-scheme: light;
+  --accent: #ff2d55;
+  --text: #111114;
+  --text-secondary: #5c5c66;
+  --hairline: #e4e4e9;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--text);
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}

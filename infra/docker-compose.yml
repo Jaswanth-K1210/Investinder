@@ -1,0 +1,40 @@
+# Do not run this until the founder approves Docker: see the DOCKER RULE in CLAUDE.md.
+# Images come from Docker Hub. Memory limits keep all three under 1 GB.
+name: investinder
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: investinder
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: investinder
+    command: postgres -c shared_buffers=128MB -c max_connections=60
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U investinder']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:8.2.13-alpine
+    command: redis-server --maxmemory 96mb --maxmemory-policy noeviction --appendonly yes
+    ports: ['127.0.0.1:6379:6379']
+    volumes: ['redis-data:/data']
+    mem_limit: 160m
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  storage:
+    image: chrislusf/seaweedfs:4.59_full
+    command: server -s3 -dir=/data -master.volumeSizeLimitMB=256
+    ports: ['127.0.0.1:8333:8333']
+    volumes: ['storage-data:/data']
+    mem_limit: 384m
+volumes:
+  postgres-data:
+  redis-data:
+  storage-data:

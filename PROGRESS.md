@@ -42,7 +42,11 @@ Gates A to D are for the founders and stay open: see implementation-plan.md.
 
 ## Phase 0: Foundations
 
-**Plan:** not written yet
+**Plan:** pnpm + Turborepo monorepo. Packages export TypeScript source, so there is no build step between
+them. One extra package, `packages/server`, holds server-only adapters shared by API and worker (queue,
+later storage, mail, push). `pnpm dev:local` runs API and worker in one process with an in-memory queue,
+so nothing needs Docker. CI runs lint, types, tests and build as parallel jobs, integration tests with
+real PostgreSQL and Redis, a secret scan, and an Android release build.
 
 **Steps**
 

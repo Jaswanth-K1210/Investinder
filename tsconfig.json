@@ -1,0 +1,1 @@
+{ "extends": "@investinder/config/tsconfig.base.json", "files": [] }

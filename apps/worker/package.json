@@ -1,0 +1,25 @@
+{
+  "name": "@investinder/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "dev:local": "tsx watch src/local.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@investinder/api": "workspace:*",
+    "@investinder/server": "workspace:*",
+    "pino": "10.4.0",
+    "tsx": "catalog:"
+  },
+  "devDependencies": {
+    "@investinder/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

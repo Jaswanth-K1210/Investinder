@@ -12,43 +12,43 @@ plan.md stays the source of truth: any decision here that changes a rule is also
 
 D5 to D21 are all confirmed. Clarifications:
 
-| Q | Decision |
-|---|---|
-| 4 | Ironclad survives later streak breaks. It is withdrawn if moderation invalidates the streak that earned it, and returns if an appeal succeeds |
-| 8 | Razorpay confirmed. Build both Stripe and Razorpay as metrics sources |
-| 14 | The Founding Startup badge is granted by an admin |
-| 15 | "Less than 30 days old" counts from the first published post |
-| 17 | Billing is built in test mode and switched off by default |
-| 18 | Section 12 thresholds confirmed. Gates A to D stay unticked: only real people can pass them |
+| Q   | Decision                                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | Ironclad survives later streak breaks. It is withdrawn if moderation invalidates the streak that earned it, and returns if an appeal succeeds |
+| 8   | Razorpay confirmed. Build both Stripe and Razorpay as metrics sources                                                                         |
+| 14  | The Founding Startup badge is granted by an admin                                                                                             |
+| 15  | "Less than 30 days old" counts from the first published post                                                                                  |
+| 17  | Billing is built in test mode and switched off by default                                                                                     |
+| 18  | Section 12 thresholds confirmed. Gates A to D stay unticked: only real people can pass them                                                   |
 
 ### Rules that were unclear
 
-| Q | Decision |
-|---|---|
-| 19 | A shield belongs to the month of the window's last local day. A window for 31 January uses January's shield although it closes at 00:00 on 1 February |
-| 20 | After a miss, windows continue on the same schedule. At risk applies only when there is a streak of 1 or more to save. While at risk the old number stays visible. If the shield is not used but the new window is already kept, the streak becomes 1 |
-| 21 | If a duplicate is flagged after its window closed, points are removed and the founder has 24 hours from the flag to use an available shield. Moderation removals go straight to missed |
-| 22 | Cadence and time zone changes share one 30 day limit, counted from the request. The first window after a time zone change may run up to 24 hours longer, never shorter |
-| 23 | Daily cadence gets only the 3 hour reminder. Quiet hours default to 22:00 to 08:00 local |
-| 24 | The server measures duration, with 0.25 seconds of tolerance at each limit |
-| 25 | Startup stages: Idea, Prototype, Launched, Growing. No funding rounds |
-| 26 | The exact disclaimer and the legal pages are exempt from the banned word check. All other copy is checked automatically |
-| 27 | A post flagged for soliciting investment is hidden from Discover until reviewed, stays on the profile, and keeps its points unless removed |
-| 28 | "Card" is only a name. Metrics and interest cards use hairlines and whitespace, or fill the screen in the feed |
-| 29 | All four formats appear in Discover, full screen. For photos and metrics cards, 3 seconds on screen counts as completed |
-| 30 | Unverified investors can use Discover, follow and pass, but not express interest |
-| 31 | After a decline or unmatch, the startup is hidden from Discover and interest is blocked for 60 days. After withdrawal or expiry the investor can try again at once |
-| 32 | Startups see "fewer than 5" passes until the total reaches 5 |
-| 33 | Members can post, use a shield, answer interest and chat. Only the owner changes cadence, time zone, team and integrations, or deletes the startup |
-| 34 | Guests can open public profiles and posts on mobile and web. Viewer accounts are web only, with a waitlist until billing is on |
-| 35 | An owner can hide the startup. It leaves public pages and the feed, existing matches continue, and the streak keeps running |
-| 36 | Ask for the birth date, store only the result and the time of the check |
-| 37 | Account deletion removes personal data, media and the user's messages at once. Backups expire in 30 days. If the owner leaves, the startup is deleted unless ownership was transferred first. Safety and audit records stay 1 year without names |
-| 38 | Raw view events are kept 90 days, then daily totals only |
-| 39 | CLAUDE.md says: choose the safest option and log it here, instead of stop and ask |
-| 40 | Staging and production infrastructure code is written and validated but never applied. Backup and restore are tested locally |
-| 41 | Scout Signals: 10 a month per Scout, and one per startup every 30 days |
-| 42 | Sign-up is India only, set in configuration. In production, registration and the investor feed start switched off |
+| Q   | Decision                                                                                                                                                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 19  | A shield belongs to the month of the window's last local day. A window for 31 January uses January's shield although it closes at 00:00 on 1 February                                                                                                 |
+| 20  | After a miss, windows continue on the same schedule. At risk applies only when there is a streak of 1 or more to save. While at risk the old number stays visible. If the shield is not used but the new window is already kept, the streak becomes 1 |
+| 21  | If a duplicate is flagged after its window closed, points are removed and the founder has 24 hours from the flag to use an available shield. Moderation removals go straight to missed                                                                |
+| 22  | Cadence and time zone changes share one 30 day limit, counted from the request. The first window after a time zone change may run up to 24 hours longer, never shorter                                                                                |
+| 23  | Daily cadence gets only the 3 hour reminder. Quiet hours default to 22:00 to 08:00 local                                                                                                                                                              |
+| 24  | The server measures duration, with 0.25 seconds of tolerance at each limit                                                                                                                                                                            |
+| 25  | Startup stages: Idea, Prototype, Launched, Growing. No funding rounds                                                                                                                                                                                 |
+| 26  | The exact disclaimer and the legal pages are exempt from the banned word check. All other copy is checked automatically                                                                                                                               |
+| 27  | A post flagged for soliciting investment is hidden from Discover until reviewed, stays on the profile, and keeps its points unless removed                                                                                                            |
+| 28  | "Card" is only a name. Metrics and interest cards use hairlines and whitespace, or fill the screen in the feed                                                                                                                                        |
+| 29  | All four formats appear in Discover, full screen. For photos and metrics cards, 3 seconds on screen counts as completed                                                                                                                               |
+| 30  | Unverified investors can use Discover, follow and pass, but not express interest                                                                                                                                                                      |
+| 31  | After a decline or unmatch, the startup is hidden from Discover and interest is blocked for 60 days. After withdrawal or expiry the investor can try again at once                                                                                    |
+| 32  | Startups see "fewer than 5" passes until the total reaches 5                                                                                                                                                                                          |
+| 33  | Members can post, use a shield, answer interest and chat. Only the owner changes cadence, time zone, team and integrations, or deletes the startup                                                                                                    |
+| 34  | Guests can open public profiles and posts on mobile and web. Viewer accounts are web only, with a waitlist until billing is on                                                                                                                        |
+| 35  | An owner can hide the startup. It leaves public pages and the feed, existing matches continue, and the streak keeps running                                                                                                                           |
+| 36  | Ask for the birth date, store only the result and the time of the check                                                                                                                                                                               |
+| 37  | Account deletion removes personal data, media and the user's messages at once. Backups expire in 30 days. If the owner leaves, the startup is deleted unless ownership was transferred first. Safety and audit records stay 1 year without names      |
+| 38  | Raw view events are kept 90 days, then daily totals only                                                                                                                                                                                              |
+| 39  | CLAUDE.md says: choose the safest option and log it here, instead of stop and ask                                                                                                                                                                     |
+| 40  | Staging and production infrastructure code is written and validated but never applied. Backup and restore are tested locally                                                                                                                          |
+| 41  | Scout Signals: 10 a month per Scout, and one per startup every 30 days                                                                                                                                                                                |
+| 42  | Sign-up is India only, set in configuration. In production, registration and the investor feed start switched off                                                                                                                                     |
 
 ### Accounts
 
@@ -58,16 +58,16 @@ and support email. No lawyer has reviewed plan.md section 9, so legal pages are 
 
 ### Machine and process
 
-| Q | Decision |
-|---|---|
-| 53 | Push to main after each phase. Never force push. A short-lived CI test branch with a deliberate type error is allowed; delete it afterwards. The founder runs `gh auth login` |
-| 54 | No Docker for now. See the Docker rule |
-| 55 | The founder closes apps and turns off sleep. See the low RAM rules |
-| 56 | No Android phone connected. App flows run in a browser build, Maestro flows are written, real phone checks are NEEDS HUMAN |
-| 57 | Do not install the Android SDK or JDK or run Gradle on this PC. The Android build is proved in GitHub Actions |
-| 58 | No iPhone or Mac. No uploads to Expo's cloud builder. iOS checks are NEEDS HUMAN |
-| 59 | npm packages and the Playwright browser are allowed. No Docker images until Docker is approved. Later images come from Docker Hub, never quay.io |
-| 60 | Demo videos are generated with the installed FFmpeg |
+| Q   | Decision                                                                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 53  | Push to main after each phase. Never force push. A short-lived CI test branch with a deliberate type error is allowed; delete it afterwards. The founder runs `gh auth login` |
+| 54  | No Docker for now. See the Docker rule                                                                                                                                        |
+| 55  | The founder closes apps and turns off sleep. See the low RAM rules                                                                                                            |
+| 56  | No Android phone connected. App flows run in a browser build, Maestro flows are written, real phone checks are NEEDS HUMAN                                                    |
+| 57  | Do not install the Android SDK or JDK or run Gradle on this PC. The Android build is proved in GitHub Actions                                                                 |
+| 58  | No iPhone or Mac. No uploads to Expo's cloud builder. iOS checks are NEEDS HUMAN                                                                                              |
+| 59  | npm packages and the Playwright browser are allowed. No Docker images until Docker is approved. Later images come from Docker Hub, never quay.io                              |
+| 60  | Demo videos are generated with the installed FFmpeg                                                                                                                           |
 
 ### Docker rule (overrides Step 3 of the brief and implementation-plan.md)
 
@@ -105,5 +105,11 @@ All phases run in order in one go, except for the Docker question after Phase 5.
 
 ## 2. Build decisions
 
-| ID | Phase | Decision | Why |
-|---|---|---|---|
+| ID  | Phase | Decision                                                                               | Why                                                              |
+| --- | ----- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| B1  | 0     | Added `packages/server` for server-only adapters and services shared by API and worker | The layout has no home for them, and `core` must stay pure       |
+| B2  | 0     | TypeScript 6.0.3, not 7.1                                                              | Expo SDK 58 pins 6.0, and typescript-eslint supports up to 6.0   |
+| B3  | 0     | Prisma 7.10.1, not 8                                                                   | npm's "latest" is an 8.0 release candidate                       |
+| B4  | 0     | BullMQ 5.81.6, not 6                                                                   | Maintained line with the API this code was written against       |
+| B5  | 0     | SeaweedFS from Docker Hub as local S3                                                  | S3 compatible, light, and not on quay.io                         |
+| B6  | 0     | Mobile end-to-end tests run on the browser build of the Expo app                       | No phone or emulator here. It proves flows, not native behaviour |

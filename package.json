@@ -1,0 +1,29 @@
+{
+  "name": "investinder",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22.13 <23 || >=24.3"
+  },
+  "scripts": {
+    "dev:local": "pnpm --filter @investinder/worker dev:local",
+    "dev:mobile": "pnpm --filter @investinder/mobile start",
+    "dev:web": "pnpm --filter @investinder/web dev",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/ && pnpm check:copy",
+    "check:copy": "node --test --test-reporter=dot scripts/copy-rules.test.mjs && node scripts/check-copy.mjs",
+    "typecheck": "turbo run typecheck --concurrency=1",
+    "test": "turbo run test --concurrency=1",
+    "test:integration": "turbo run test:integration --concurrency=1",
+    "build": "turbo run build --concurrency=1",
+    "format": "prettier --write . --log-level warn",
+    "format:check": "prettier --check . --log-level warn"
+  },
+  "devDependencies": {
+    "@investinder/config": "workspace:*",
+    "eslint": "catalog:",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "catalog:"
+  }
+}

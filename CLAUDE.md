@@ -6,6 +6,7 @@ PROGRESS.md is the memory of this build: read it first, keep it current.
 After any context compaction, re-read this file, PROGRESS.md and the current phase, then carry on.
 
 ## Rules
+
 - If plan.md is silent or contradictory, choose the safest option that fits it, log it in
   docs/decisions.md, and continue. Do not ask. (This replaces "stop and ask".)
 - Build only what the current phase lists. Note other ideas in docs/later.md.
@@ -27,6 +28,7 @@ After any context compaction, re-read this file, PROGRESS.md and the current pha
 - Phase 11 billing stays in test mode and switched off by default.
 
 ## Each phase
+
 Plan in PROGRESS.md, branch, tests first, build, lint + typecheck + test, integration tests, the full
 suite from earlier phases plus cross-phase flows, fix, mark every "Done when" item PASSED (with the
 command), NEEDS HUMAN or PENDING DOCKER, commit, merge to main, push, 5 line summary, next phase.
@@ -34,6 +36,7 @@ Missing accounts and human-only work go in docs/needs-human.md. After 5 failed a
 problem, log it in docs/blockers.md and do not call the phase complete.
 
 ## DOCKER RULE
+
 - Do not start, install, configure or pull anything with Docker until Phases 0 to 5 are complete.
 - Write the Docker Compose file in Phase 0, but do not run it.
 - Until then test locally with light replacements: PGlite for PostgreSQL, an in-memory queue behind
@@ -53,6 +56,7 @@ problem, log it in docs/blockers.md and do not call the phase complete.
 - If Not now: continue Phases 6 to 11 the same way, and ask once more after Phase 11.
 
 ## LOW RAM RULES (7.4 GB PC)
+
 - One heavy task at a time: never tests, builds and dev servers together.
 - Turborepo concurrency 1. Vitest 1 or 2 workers.
 - Stop every dev server and browser you started as soon as you finish with it.
@@ -60,5 +64,6 @@ problem, log it in docs/blockers.md and do not call the phase complete.
 - If free RAM is below 1 GB, stop your own processes before continuing. Never close the user's apps.
 
 ## Before saying a task is done
+
 Run: pnpm lint && pnpm typecheck && pnpm test
 Report what you ran, what failed, and what you could not verify.

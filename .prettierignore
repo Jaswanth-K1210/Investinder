@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+dist
+.next
+.expo
+.turbo
+.data
+packages/db/src/generated
+plan.md
+implementation-plan.md
+PROGRESS.md
