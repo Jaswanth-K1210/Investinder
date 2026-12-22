@@ -15,7 +15,6 @@
   },
   "devDependencies": {
     "@investinder/config": "workspace:*",
-    "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

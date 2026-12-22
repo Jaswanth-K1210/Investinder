@@ -1,0 +1,14 @@
+appId: com.kriaa.investinder
+---
+- launchApp: { clearState: true }
+- tapOn: 'Interested in Tiffinloop'
+- extendedWaitUntil: { notVisible: 'Undo', timeout: 8000 }
+- tapOn: 'Profile'
+- longPressOn: 'Profile'
+- tapOn: 'View as startup'
+- tapOn: 'Matches'
+- tapOn: 'Accept Meera Rao'
+- tapOn: 'Message'
+- inputText: 'Thanks for reaching out'
+- tapOn: 'Send'
+- assertVisible: 'Thanks for reaching out'

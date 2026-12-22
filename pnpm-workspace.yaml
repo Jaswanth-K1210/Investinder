@@ -22,3 +22,5 @@ ignoredBuiltDependencies:
 onlyBuiltDependencies:
   - esbuild
   - sharp
+  - prisma
+  - '@prisma/engines'

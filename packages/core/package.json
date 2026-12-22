@@ -4,16 +4,20 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./streak": "./src/streak/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
-  "dependencies": {},
+  "dependencies": {
+    "luxon": "3.7.2"
+  },
   "devDependencies": {
     "@investinder/config": "workspace:*",
-    "eslint": "catalog:",
+    "@types/luxon": "3.7.6",
+    "fast-check": "5.0.1",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

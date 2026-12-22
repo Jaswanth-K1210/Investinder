@@ -1,0 +1,14 @@
+appId: com.kriaa.investinder
+---
+- launchApp: { clearState: true }
+- assertVisible: 'Tiffinloop'
+- swipe: { start: '20%,45%', end: '85%,45%' }
+- assertVisible: 'Interest in Tiffinloop'
+- tapOn: 'Undo'
+- assertVisible: 'Tiffinloop'
+- swipe: { start: '80%,45%', end: '15%,45%' }
+- assertVisible: 'Passed on Tiffinloop for now'
+- waitForAnimationToEnd: { timeout: 6000 }
+- swipe: { start: '50%,80%', end: '50%,20%' }
+- tapOn: 'Matches'
+- assertVisible: 'Passed for now'

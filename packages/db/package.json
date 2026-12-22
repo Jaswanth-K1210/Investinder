@@ -4,16 +4,24 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./local": "./src/local.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pglite-prisma-adapter": "0.7.2"
+  },
   "devDependencies": {
     "@investinder/config": "workspace:*",
     "@types/node": "catalog:",
-    "eslint": "catalog:",
-    "typescript": "catalog:"
+    "prisma": "7.10.1",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

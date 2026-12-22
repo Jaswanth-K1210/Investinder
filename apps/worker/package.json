@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@investinder/api": "workspace:*",
+    "@investinder/core": "workspace:*",
+    "@investinder/db": "workspace:*",
     "@investinder/server": "workspace:*",
     "pino": "10.4.0",
     "tsx": "catalog:"
@@ -18,7 +20,6 @@
   "devDependencies": {
     "@investinder/config": "workspace:*",
     "@types/node": "catalog:",
-    "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
