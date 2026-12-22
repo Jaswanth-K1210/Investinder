@@ -59,9 +59,14 @@ export function Screen({
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       {title ? (
         <View style={styles.header}>
-          <T variant="title" onLongPress={onLongPressTitle} style={styles.grow}>
-            {title}
-          </T>
+          <Pressable
+            accessible={false}
+            onLongPress={onLongPressTitle}
+            disabled={!onLongPressTitle}
+            style={styles.grow}
+          >
+            <T variant="title">{title}</T>
+          </Pressable>
           {right}
         </View>
       ) : null}

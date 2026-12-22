@@ -9,6 +9,7 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   use: {
+    actionTimeout: 7_000,
     baseURL: 'http://127.0.0.1:8099',
     viewport: { width: 390, height: 844 },
     // CI installs Chromium. A development PC can use the Chrome it already has.

@@ -5,9 +5,9 @@ Read CLAUDE.md first, then this file, then the current phase in implementation-p
 
 ## Now
 
-- **Current phase:** 0
-- **Next action:** set up the monorepo
-- **CI visibility:** see "Environment"
+- **Current phase:** 1
+- **Next action:** finish Phase 1 checks
+- **CI visibility:** yes, through `gh run list` and `gh run view`
 
 ## Environment
 
@@ -23,8 +23,8 @@ PASSED (with the command that proved it), TESTED WITH FAKE, PENDING DOCKER, NEED
 
 | Phase | State |
 |---|---|
-| Phase 0: Foundations | TODO |
-| Phase 1: Clickable prototype on mock data | TODO |
+| Phase 0: Foundations | DONE. Real phone check is NEEDS HUMAN |
+| Phase 1: Clickable prototype on mock data | In progress |
 | Phase 2: Backend core, accounts and profiles | TODO |
 | Phase 3: Posts and video | TODO |
 | Phase 4: Streak engine | TODO |
@@ -50,27 +50,30 @@ real PostgreSQL and Redis, a secret scan, and an Android release build.
 
 **Steps**
 
-- [ ] 1. Monorepo with the layout above.
-- [ ] 2. Expo app on the current **stable** SDK, with Expo Router. Next.js 16 app. Fastify app with `GET /health`. Worker that runs one sample job. Check versions in the official docs, then pin them.
-- [ ] 3. Docker Compose for PostgreSQL, Redis and an S3-compatible store.
-- [ ] 4. `packages/tokens` from plan.md section 8.
-- [ ] 5. `CLAUDE.md` with the standing rules, `.env.example`, and a README with setup steps.
-- [ ] 6. GitHub Actions running lint, type checks and tests on every pull request.
-- [ ] 7. Secret scanning in CI.
+- [x] 1. Monorepo with the layout above.
+- [x] 2. Expo app on the current **stable** SDK, with Expo Router. Next.js 16 app. Fastify app with `GET /health`. Worker that runs one sample job. Check versions in the official docs, then pin them.
+- [x] 3. Docker Compose for PostgreSQL, Redis and an S3-compatible store.
+- [x] 4. `packages/tokens` from plan.md section 8.
+- [x] 5. `CLAUDE.md` with the standing rules, `.env.example`, and a README with setup steps.
+- [x] 6. GitHub Actions running lint, type checks and tests on every pull request.
+- [x] 7. Secret scanning in CI.
 
 **Done when**
 
 | Check | Result | Proof |
 |---|---|---|
-| A fresh clone runs using only the README. | TODO | |
-| The mobile app opens on a phone and shows the API health status. | TODO | |
-| CI passes, and fails when a type error is introduced. | TODO | |
+| A fresh clone runs using only the README. | PASSED | CI job "fresh clone, following the README", run 51157702210 |
+| The mobile app opens on a phone and shows the API health status. | NEEDS HUMAN | No phone here. Browser build showed "API is up", then "API is not reachable" with the API stopped. Release APK builds: run 51157702140 |
+| CI passes, and fails when a type error is introduced. | PASSED | Green: run 51157702210. Deliberate type error failed only `typecheck`: run 51157713456 |
 
 ---
 
 ## Phase 1: Clickable prototype on mock data
 
-**Plan:** not written yet
+**Plan:** Contracts first, then cooldown and interest rules as pure functions, because the mock needs the
+real ones. One mock world is shared by two fictional people, so interest sent as an investor shows up
+for the founder after the demo switch. Screens use only the `ApiClient` interface. Browser flows run
+with Playwright at iPhone 13 size, and Maestro flows are written for real phones.
 
 **Steps**
 

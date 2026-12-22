@@ -29,7 +29,11 @@ export function AppTabs({ tabs }: { tabs: Tab[] }) {
           options={{
             title,
             tabBarIcon: ({ focused, size }) => (
-              <Ionicons name={icon} color={focused ? color.text : color.textSecondary} size={size} />
+              <Ionicons
+                name={icon}
+                color={focused ? color.text : color.textSecondary}
+                size={size}
+              />
             ),
           }}
         />

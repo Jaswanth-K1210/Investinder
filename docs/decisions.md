@@ -113,3 +113,6 @@ All phases run in order in one go, except for the Docker question after Phase 5.
 | B4  | 0     | BullMQ 5.81.6, not 6                                                                   | Maintained line with the API this code was written against       |
 | B5  | 0     | SeaweedFS from Docker Hub as local S3                                                  | S3 compatible, light, and not on quay.io                         |
 | B6  | 0     | Mobile end-to-end tests run on the browser build of the Expo app                       | No phone or emulator here. It proves flows, not native behaviour |
+| B7 | 1 | Dependencies for Phases 1 to 6 were installed in one batch | The development disk is slow, and each install costs minutes |
+| B8 | 1 | The mock already uses the real cooldown and interest rules from `packages/core` | One set of rules, so the prototype cannot teach testers something the product does not do |
+| B9 | 1 | The demo switch is a long press on the Profile title | Hidden from testers, easy for whoever guides the session |
