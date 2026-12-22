@@ -54,6 +54,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
 
+  readme:
+    name: fresh clone, following the README
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc }
+      - run: npm install -g pnpm@10.32.1
+      - run: pnpm install
+      - run: |
+          pnpm dev:local &
+          for i in $(seq 1 60); do curl -sf http://localhost:4000/health && exit 0; sleep 1; done
+          exit 1
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5
