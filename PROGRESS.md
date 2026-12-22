@@ -5,8 +5,8 @@ Read CLAUDE.md first, then this file, then the current phase in implementation-p
 
 ## Now
 
-- **Current phase:** 5
-- **Next action:** finish Discover, follow, pass and interest on branch `phase-5-discover`. After Phase 5, STOP and ask the Docker question in CLAUDE.md
+- **Current phase:** none. Phases 0 to 5 are done
+- **Next action:** STOPPED at the Docker question in CLAUDE.md. Wait for "OK" or "Not now", then continue with Phase 6
 - **CI visibility:** yes, through `gh run list` and `gh run view`
 
 ## Environment
@@ -28,7 +28,7 @@ PASSED (with the command that proved it), TESTED WITH FAKE, PENDING DOCKER, NEED
 | Phase 2: Backend core, accounts and profiles | DONE. Real sign-in accounts are NEEDS HUMAN |
 | Phase 3: Posts and video | DONE. Real phones on 4G and real AWS are NEEDS HUMAN |
 | Phase 4: Streak engine | DONE |
-| Phase 5: Discover, follow, pass and interest | TODO |
+| Phase 5: Discover, follow, pass and interest | DONE |
 | Phase 6: Matches, chat, meetings and notifications | TODO |
 | Phase 7: Trust, safety, admin and privacy | TODO |
 | Phase 8: Metrics cards | TODO |
@@ -206,30 +206,34 @@ Profiles always use the function directly, so a late worker can never show a wro
 
 ## Phase 5: Discover, follow, pass and interest
 
-**Plan:** not written yet
+**Plan:** Rules first: scoring, new startup slots, the 10 reel gap and paging are pure functions in
+`packages/core/src/ranking.ts`. The server picks candidates with one query, ranks them, and keeps the list
+for that session, so pages never repeat or skip. Swipes are checked again on every page. One lock for each
+investor and startup, and a unique index, make double swipes harmless. The app collects watch events and
+sends them in batches. Then the screens move from the mock to the real API.
 
 **Steps**
 
-- [ ] 1. Tables for follows, passes, interests and view events.
-- [ ] 2. Cooldown and interest rules in `packages/core`, using the exact durations in plan.md.
-- [ ] 3. Feed endpoint with cursor paging: filter out excluded startups, score, apply the new startup slots and the 10 reel gap. Weights live in configuration.
-- [ ] 4. "Since you last saw them" summary for returning startups.
-- [ ] 5. Express interest, withdraw, accept, decline and expiry. Only verified investors can express interest.
-- [ ] 6. The 5 second Undo: the client waits before sending, and sends at once if the app goes to the background.
-- [ ] 7. Watch events sent in batches.
-- [ ] 8. Connect Discover, Following, and the cooldown list to real data.
+- [x] 1. Tables for follows, passes, interests and view events.
+- [x] 2. Cooldown and interest rules in `packages/core`, using the exact durations in plan.md.
+- [x] 3. Feed endpoint with cursor paging: filter out excluded startups, score, apply the new startup slots and the 10 reel gap. Weights live in configuration.
+- [x] 4. "Since you last saw them" summary for returning startups.
+- [x] 5. Express interest, withdraw, accept, decline and expiry. Only verified investors can express interest.
+- [x] 6. The 5 second Undo: the client waits before sending, and sends at once if the app goes to the background.
+- [x] 7. Watch events sent in batches.
+- [x] 8. Connect Discover, Following, and the cooldown list to real data.
 
 **Done when**
 
 | Check | Result | Proof |
 |---|---|---|
-| Four passes give 14, 21, 30 and 60 days, tested with a controlled clock. | TODO | |
-| A startup with no new post stays hidden after its cooldown. | TODO | |
-| A passed startup still appears in Following if followed. | TODO | |
-| Two simultaneous right swipes create one interest. | TODO | |
-| An unverified investor is refused by the server, not only by the interface. | TODO | |
-| No startup-facing response reveals who passed. | TODO | |
-| The feed endpoint meets the 300 ms target with 1,000 startups and 20,000 posts seeded. | TODO | |
+| Four passes give 14, 21, 30 and 60 days, tested with a controlled clock. | PASSED | `apps/api/src/routes/feed.test.ts` "hides a startup for 14, 21, 30 and 60 days, and brings it back with what changed", PGlite and real PostgreSQL, CI run 51186240931 |
+| A startup with no new post stays hidden after its cooldown. | PASSED | `feed.test.ts` "keeps a startup hidden after its cooldown until it posts something new", CI run 51186240931 |
+| A passed startup still appears in Following if followed. | PASSED | `feed.test.ts` "still shows a passed startup in Following, newest first", and on screen in `e2e/live-discover.spec.ts`, CI run 51186240931 |
+| Two simultaneous right swipes create one interest. | PASSED | `feed.test.ts` "makes one interest from two swipes at the same moment", on real PostgreSQL with parallel connections, CI run 51186240931 |
+| An unverified investor is refused by the server, not only by the interface. | PASSED | `feed.test.ts` "refuses an investor who is not verified, on the server", and on screen in `e2e/live-discover.spec.ts`, CI run 51186240931 |
+| No startup-facing response reveals who passed. | PASSED | `feed.test.ts` "never tells a startup who passed, or that anyone did", CI run 51186240931 |
+| The feed endpoint meets the 300 ms target with 1,000 startups and 20,000 posts seeded. | PASSED | Real PostgreSQL in CI run 51186240931, `feed-load.integration.test.ts`: 95% in 183 ms for a new list, 43 ms for later pages, 44 ms for Following, one request at a time. Many at once is in docs/docker-pending.md |
 
 ---
 
