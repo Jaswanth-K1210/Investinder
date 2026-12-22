@@ -72,6 +72,7 @@ jobs:
         if: failure()
         with: { name: mobile-e2e-results, path: apps/mobile/test-results, retention-days: 3 }
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with: { name: mobile-screens, path: apps/mobile/screens, retention-days: 7 }
 
   readme:

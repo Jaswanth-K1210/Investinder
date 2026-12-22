@@ -14,10 +14,18 @@ const checkbox = (page: Page, name: string | RegExp) =>
 const field = (page: Page, name: string) =>
   page.getByLabel(name, { exact: true }).and(inFront(page)).filter({ visible: true }).first();
 
+const heading = (page: Page, name: string) =>
+  page
+    .getByRole('heading', { name, exact: true })
+    .and(inFront(page))
+    .filter({ visible: true })
+    .first();
+
 async function switchTo(page: Page, view: 'investor' | 'startup') {
   // The hidden switch: a long press on the Profile title.
   await tab(page, 'Profile').click();
-  const title = page.getByRole('heading').and(inFront(page)).filter({ visible: true }).first();
+  // The founder's profile is titled with the startup's name.
+  const title = heading(page, view === 'startup' ? 'Profile' : 'Tiffinloop');
   await expect(title).toBeVisible();
   await title.click({ delay: 800 });
   await button(page, `View as ${view}`).click();
@@ -101,6 +109,7 @@ test('a founder publishes each format and hears what counts', async ({ page }) =
   await checkbox(page, 'product').click();
   await field(page, 'Caption').fill('Shipped the washing rota');
   await button(page, 'Publish').click();
+  await expect(heading(page, 'Tiffinloop')).toBeVisible();
   await expect(text(page, 'Shipped the washing rota')).toBeVisible();
 
   await tab(page, 'Post').click();

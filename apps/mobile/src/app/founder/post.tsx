@@ -49,10 +49,11 @@ export default function PostScreen() {
         durationSeconds: seconds,
         photoCount: chosen === 'text_photo' ? 1 : 0,
       }),
-    onSuccess: async () => {
+    onSuccess: () => {
       reset();
-      await queries.invalidateQueries({ queryKey: ['startup'] });
+      // Leave at once. Waiting for the refresh could pull someone out of their next update.
       router.navigate('/founder/profile');
+      void queries.invalidateQueries({ queryKey: ['startup'] });
     },
   });
 
