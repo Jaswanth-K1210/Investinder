@@ -1,16 +1,23 @@
 import { DISCLAIMER } from '@investinder/contracts';
 import { expect, test, type Page } from '@playwright/test';
 
+// Screens behind the current one stay in the page but are inert: nobody can see or touch them.
+const inFront = (page: Page) => page.locator(':not([inert], [inert] *)');
 const button = (page: Page, name: string | RegExp) =>
-  page.getByRole('button', { name }).filter({ visible: true }).first();
-const tab = (page: Page, name: string) => page.getByRole('tab', { name }).filter({ visible: true });
+  page.getByRole('button', { name }).and(inFront(page)).filter({ visible: true }).first();
+const tab = (page: Page, name: string) =>
+  page.getByRole('tab', { name }).and(inFront(page)).filter({ visible: true });
 const text = (page: Page, value: string | RegExp) =>
-  page.getByText(value).filter({ visible: true }).first();
+  page.getByText(value).and(inFront(page)).filter({ visible: true }).first();
+const checkbox = (page: Page, name: string | RegExp) =>
+  page.getByRole('checkbox', { name }).and(inFront(page)).filter({ visible: true }).first();
+const field = (page: Page, name: string) =>
+  page.getByLabel(name, { exact: true }).and(inFront(page)).filter({ visible: true }).first();
 
 async function switchTo(page: Page, view: 'investor' | 'startup') {
   // The hidden switch: a long press on the Profile title.
   await tab(page, 'Profile').click();
-  const title = page.getByRole('heading').filter({ visible: true }).first();
+  const title = page.getByRole('heading').and(inFront(page)).filter({ visible: true }).first();
   await expect(title).toBeVisible();
   await title.click({ delay: 800 });
   await button(page, `View as ${view}`).click();
@@ -39,7 +46,7 @@ test('interest, acceptance and chat, using buttons only', async ({ page }) => {
   await tab(page, 'Matches').click();
   await expect(text(page, 'The update that caught their eye')).toBeVisible();
   await button(page, 'Accept Meera Rao').click();
-  await page.getByLabel('Message', { exact: true }).fill('Thanks for reaching out');
+  await field(page, 'Message').fill('Thanks for reaching out');
   await button(page, 'Send').click();
   await expect(text(page, 'Thanks for reaching out')).toBeVisible();
   await button(page, 'Close').click();
@@ -91,17 +98,17 @@ test('a founder publishes each format and hears what counts', async ({ page }) =
   await expect(text(page, /will not count toward your streak/)).toBeVisible();
   await expect(button(page, 'Publish')).toBeDisabled();
   await button(page, 'Use a 42 second sample').click();
-  await page.getByRole('checkbox', { name: 'product' }).click();
-  await page.getByLabel('Caption').fill('Shipped the washing rota');
+  await checkbox(page, 'product').click();
+  await field(page, 'Caption').fill('Shipped the washing rota');
   await button(page, 'Publish').click();
   await expect(text(page, 'Shipped the washing rota')).toBeVisible();
 
   await tab(page, 'Post').click();
   await button(page, /Screen recording/).click();
   await button(page, 'Use a 42 second sample').click();
-  await page.getByRole('checkbox', { name: 'product' }).click();
+  await checkbox(page, 'product').click();
   await expect(button(page, 'Publish')).toBeDisabled();
-  await page.getByRole('checkbox', { name: /No passwords/ }).click();
+  await checkbox(page, /No passwords/).click();
   await expect(button(page, 'Publish')).toBeEnabled();
   await button(page, 'Cancel').click();
   await tab(page, 'Analytics').click();
