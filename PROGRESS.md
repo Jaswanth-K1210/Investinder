@@ -5,8 +5,8 @@ Read CLAUDE.md first, then this file, then the current phase in implementation-p
 
 ## Now
 
-- **Current phase:** 3
-- **Next action:** finish posts and video on branch `phase-3-posts`
+- **Current phase:** 4
+- **Next action:** finish the streak engine on branch `phase-4-streaks`
 - **CI visibility:** yes, through `gh run list` and `gh run view`
 
 ## Environment
@@ -26,7 +26,7 @@ PASSED (with the command that proved it), TESTED WITH FAKE, PENDING DOCKER, NEED
 | Phase 0: Foundations | DONE. Real phone check is NEEDS HUMAN |
 | Phase 1: Clickable prototype on mock data | DONE. Real phone checks are NEEDS HUMAN |
 | Phase 2: Backend core, accounts and profiles | DONE. Real sign-in accounts are NEEDS HUMAN |
-| Phase 3: Posts and video | In progress |
+| Phase 3: Posts and video | DONE. Real phones on 4G and real AWS are NEEDS HUMAN |
 | Phase 4: Streak engine | TODO |
 | Phase 5: Discover, follow, pass and interest | TODO |
 | Phase 6: Matches, chat, meetings and notifications | TODO |
@@ -151,28 +151,28 @@ but tested with fakes only. The app keeps an upload queue on disk that survives 
 
 *3A: upload and processing*
 
-- [ ] 1. Post and media tables. States: `draft`, `uploading`, `processing`, `published`, `failed`, `removed`.
-- [ ] 2. Direct upload to private storage using signed URLs. Resumable, with size and type limits.
-- [ ] 3. Worker checks the real duration and file type, creates thumbnails, starts transcoding to HLS, and stores frame hashes.
-- [ ] 4. Record `published_at` from the server when the upload is complete and publish is tapped, not when processing ends.
-- [ ] 5. Playback through CloudFront, with originals never public.
+- [x] 1. Post and media tables. States: `draft`, `uploading`, `processing`, `published`, `failed`, `removed`.
+- [x] 2. Direct upload to private storage using signed URLs. Resumable, with size and type limits.
+- [x] 3. Worker checks the real duration and file type, creates thumbnails, starts transcoding to HLS, and stores frame hashes.
+- [x] 4. Record `published_at` from the server when the upload is complete and publish is tapped, not when processing ends.
+- [x] 5. Playback through CloudFront, with originals never public.
 
 *3B: posting experience*
 
-- [ ] 6. Record or pick a vertical video; pick a screen recording; write text + photo.
-- [ ] 7. Tags, caption, preview, the secrets reminder for screen recordings, and the "will not count" notice under 30 seconds.
-- [ ] 8. Background upload with progress, retry, and recovery after the app is closed.
-- [ ] 9. Profile timeline, caption editing with "Edited", and delete.
+- [x] 6. Record or pick a vertical video; pick a screen recording; write text + photo.
+- [x] 7. Tags, caption, preview, the secrets reminder for screen recordings, and the "will not count" notice under 30 seconds.
+- [x] 8. Background upload with progress, retry, and recovery after the app is closed.
+- [x] 9. Profile timeline, caption editing with "Edited", and delete.
 
 **Done when**
 
 | Check | Result | Proof |
 |---|---|---|
-| A 90 second video from an iPhone and an Android phone uploads on 4G and plays. | TODO | |
-| Losing the connection halfway resumes without creating a second post. | TODO | |
-| A renamed non-video file, a 10 second video and a 2 minute video are rejected by the server. | TODO | |
-| A duplicate clip is detected in tests, including after re-encoding. | TODO | |
-| Failed processing shows the founder a clear message and a retry. | TODO | |
+| A 90 second video from an iPhone and an Android phone uploads on 4G and plays. | NEEDS HUMAN | A phone, 4G and real AWS are needed: docs/needs-human.md items 9 and 10. TESTED WITH FAKE: `packages/server/src/media/aws.test.ts`. In a browser with real FFmpeg a clip uploads and its stream loads: `e2e/live-posts.spec.ts`, CI run 51174305170 |
+| Losing the connection halfway resumes without creating a second post. | PASSED | `posts.test.ts` "continues an interrupted upload where it stopped, as one post" on PGlite and real PostgreSQL, `outbox.test.ts` "continues after the app was closed halfway, as the same post", and `e2e/live-posts.spec.ts`, CI run 51174305170 |
+| A renamed non-video file, a 10 second video and a 2 minute video are rejected by the server. | PASSED | `posts.test.ts` "refuses a renamed file, a 10 second clip and a 2 minute clip" with real FFmpeg, CI run 51174305170 |
+| A duplicate clip is detected in tests, including after re-encoding. | PASSED | `posts.test.ts` "finds a copy, also after it was saved again, and after the first was deleted", `duplicate.test.ts`, CI run 51174305170 |
+| Failed processing shows the founder a clear message and a retry. | PASSED | `posts.test.ts` "tells the founder when processing fails, and trying again keeps the first time", and the message and the button on the screen in `e2e/live-posts.spec.ts`, CI run 51174305170 |
 
 ---
 
