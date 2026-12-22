@@ -1,11 +1,10 @@
-import { createHttpClient } from '@investinder/api-client';
+import { guestApi } from '@/api';
 
 export const dynamic = 'force-dynamic';
 
 async function apiStatus(): Promise<string> {
   try {
-    const client = createHttpClient({ baseUrl: process.env.API_URL ?? 'http://localhost:4000' });
-    return (await client.health()).status === 'ok' ? 'API is up' : 'API is down';
+    return (await guestApi().health()).status === 'ok' ? 'API is up' : 'API is down';
   } catch {
     return 'API is not reachable';
   }
