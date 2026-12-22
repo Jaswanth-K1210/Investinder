@@ -15,6 +15,7 @@ export function AppTabs({ tabs }: { tabs: Tab[] }) {
         headerShown: false,
         tabBarActiveTintColor: color.text,
         tabBarInactiveTintColor: color.textSecondary,
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 16 },
         tabBarStyle: {
           backgroundColor: color.background,
           borderTopColor: color.hairline,

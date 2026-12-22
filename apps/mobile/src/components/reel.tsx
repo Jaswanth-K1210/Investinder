@@ -40,7 +40,8 @@ function Player({ source, active, paused }: { source: string; active: boolean; p
       player={player}
       nativeControls={false}
       contentFit="cover"
-      style={StyleSheet.absoluteFill}
+      // In a browser a video keeps its own size unless width and height are given.
+      style={[StyleSheet.absoluteFill, styles.video]}
     />
   );
 }
@@ -165,6 +166,7 @@ export function ReelView({
 const styles = StyleSheet.create({
   reel: { width: '100%', backgroundColor: color.reelBackground, overflow: 'hidden' },
   cover: { width: '100%', height: '100%', resizeMode: 'cover' },
+  video: { width: '100%', height: '100%' },
   center: { alignItems: 'center', justifyContent: 'center', padding: space.xl },
   gradient: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
   info: { position: 'absolute', left: space.md, right: 88, bottom: space.lg, gap: space.xs },

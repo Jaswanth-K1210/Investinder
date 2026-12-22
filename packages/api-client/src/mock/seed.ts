@@ -241,6 +241,22 @@ function buildPanel(plan: Plan, now: Date): StreakPanel {
   };
 }
 
+/** The newest update of each startup, in the same order, so the feed does not repeat itself. */
+const LATEST = [
+  'We washed 1,100 boxes this week. Eleven came back dented, so the lids are changing.',
+  'Day one of soil tests in the new village. Two farmers argued with the results, and one was right.',
+  'We called every shop that stopped using us. Three picked up, and all three said the same thing.',
+  'The sensor lost signal whenever a nurse wore gloves. Here is the fix we are trying.',
+  'We went quiet for two days and lost our streak. This is what went wrong.',
+  'A driver waited nine minutes today. Last month the same bay took fifty.',
+  'Batch 31 cracked. We filmed the whole test anyway.',
+  'We removed four settings and nobody has asked for them back.',
+  'Forty books moved between two hostels in one evening. Counting them took longer.',
+  'It heard "two dozen" as "to Dawson". Fixing numbers in Telugu came first.',
+  'A news crew cut their story in the van today. We watched and took notes.',
+  'The first solar-only day in the cold room. It held four degrees until sunset.',
+];
+
 const CAPTIONS: { format: PostFormat; caption: string; tags: Tag[] }[] = [
   {
     format: 'video',
@@ -309,7 +325,7 @@ function buildPosts(startup: SeedStartup, index: number, plan: Plan, now: Date):
       id: mockId(2, number + 1),
       startupId: startup.id,
       format: template.format,
-      caption: template.caption,
+      caption: n === 0 ? LATEST[index % LATEST.length]! : template.caption,
       tags: template.tags,
       status: 'published',
       points: template.format === 'text_photo' ? 0.5 : 1,
