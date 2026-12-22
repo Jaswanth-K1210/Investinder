@@ -3,6 +3,7 @@ import {
   proposeMeetingSchema,
   sendMessageSchema,
   toPassTotal,
+  type Account,
   type Cooldown,
   type Interest,
   type InvestorProfile,
@@ -74,6 +75,7 @@ export interface MockOptions {
 }
 
 const PAGE_SIZE = 10;
+const demoOnly = (): Promise<never> => Promise.reject(new ApiError('forbidden', 'demo_only'));
 const HOUR = 3_600_000;
 
 function page<Item>(
@@ -341,16 +343,33 @@ export function createMockWorld({
 
     const api: ApiClient = {
       health: async () => ({ status: 'ok', service: 'mock', time: now().toISOString() }),
-      me: async () =>
-        persona === 'investor'
-          ? { role: 'investor', name: investor.name, investor }
-          : {
-              role: 'startup',
-              name: founderStartup.name,
-              startupId: founderStartup.id,
-              startupSlug: founderStartup.slug,
-              owner: true,
-            },
+      // The prototype signs nobody in: both people are always there, and nothing about them changes.
+      auth: {
+        startEmail: demoOnly,
+        verifyEmail: demoOnly,
+        withIdToken: demoOnly,
+        withLinkedIn: demoOnly,
+        signOut: demoOnly,
+      },
+      account: {
+        get: async (): Promise<Account> => ({
+          id: persona === 'investor' ? investor.id : founderStartup.id,
+          email: `${persona}@example.com`,
+          name: persona === 'investor' ? investor.name : 'Asha',
+          role: persona,
+          missing: [],
+          requiredConsents: [],
+          startup:
+            persona === 'startup'
+              ? { id: founderStartup.id, slug: founderStartup.slug, role: 'owner' }
+              : null,
+          investor: persona === 'investor' ? investor : null,
+        }),
+        update: demoOnly,
+        remove: demoOnly,
+        saveInvestor: demoOnly,
+        submitInvestor: demoOnly,
+      },
       feed: {
         discover: async (cursor) => {
           only('investor');
@@ -377,6 +396,8 @@ export function createMockWorld({
         },
       },
       startups: {
+        create: demoOnly,
+        update: demoOnly,
         get: async (slug): Promise<StartupProfile> => {
           const startup = need(startups.find((item) => item.slug === slug));
           return {
@@ -643,13 +664,11 @@ export function createMockWorld({
               interests: interests.filter((item) => item.startupId === founderStartup.id).length,
               matches: matches.filter((item) => item.startupId === founderStartup.id).length,
             },
-            topReels: own
-              .slice(0, 5)
-              .map((post, index) => ({
-                post,
-                views: 410 - index * 66,
-                completionRate: 0.71 - index * 0.06,
-              })),
+            topReels: own.slice(0, 5).map((post, index) => ({
+              post,
+              views: 410 - index * 66,
+              completionRate: 0.71 - index * 0.06,
+            })),
           };
         },
       },

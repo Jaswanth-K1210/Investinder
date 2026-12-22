@@ -1,5 +1,8 @@
-import { buildApp } from '@investinder/api';
-import { createMemoryQueue } from '@investinder/server';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildApp, providersFrom, readConfig } from '@investinder/api';
+import { openLocalDb } from '@investinder/db/local';
+import { createConsoleMailer, createMemoryQueue } from '@investinder/server';
 import { pino } from 'pino';
 import { createHandlers, type Jobs } from './jobs';
 
@@ -13,16 +16,33 @@ const stop = queue.start(
 );
 await queue.enqueue('heartbeat', { sentAt: new Date().toISOString() });
 
+// PostgreSQL runs inside this process and keeps its files in .data, which git ignores.
+const dataDir = process.env.LOCAL_DATA_DIR ?? join(import.meta.dirname, '../../../.data');
+mkdirSync(dataDir, { recursive: true });
+const local = await openLocalDb({ dataDir: join(dataDir, 'db') });
+const config = readConfig(process.env);
 const app = await buildApp({
-  webOrigins: (process.env.WEB_ORIGINS ?? 'http://localhost:3000,http://localhost:8081').split(','),
+  db: local.db,
+  config,
+  mailer: createConsoleMailer((text) => {
+    process.stdout.write(`${text}\n`);
+    appendFileSync(join(dataDir, 'outbox.txt'), `${text}\n`);
+  }),
+  providers: providersFrom(config),
+  now: () => new Date(),
 });
-const port = Number(process.env.API_PORT ?? 4000);
-await app.listen({ host: '0.0.0.0', port });
-logger.info({ port }, 'local API and worker ready');
+await app.listen({ host: config.host, port: config.port });
+logger.info(
+  { port: config.port },
+  'local API and worker ready. Emails, with sign-in codes, are printed here',
+);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     stop();
-    void app.close().then(() => process.exit(0));
+    void app
+      .close()
+      .then(() => local.close())
+      .then(() => process.exit(0));
   });
 }

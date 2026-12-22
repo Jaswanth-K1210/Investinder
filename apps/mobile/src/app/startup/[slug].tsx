@@ -9,7 +9,7 @@ import { useSession } from '@/lib/session';
 
 export default function StartupScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { api, persona } = useSession();
+  const { api, persona, phase } = useSession();
   const queries = useQueryClient();
   const key = [persona, 'startup', slug];
   const profile = useQuery({ queryKey: key, queryFn: () => api.startups.get(slug) });
@@ -27,7 +27,14 @@ export default function StartupScreen() {
             <StartupProfileView
               profile={data}
               actions={
-                persona === 'investor' ? (
+                phase !== 'ready' ? (
+                  <Button
+                    kind="plain"
+                    label="Sign in to follow"
+                    style={styles.start}
+                    onPress={() => router.push('/join')}
+                  />
+                ) : persona === 'investor' ? (
                   <View style={styles.actions}>
                     <Button
                       kind={following ? 'plain' : 'primary'}
@@ -60,5 +67,6 @@ export default function StartupScreen() {
   );
 }
 const styles = StyleSheet.create({
+  start: { alignSelf: 'flex-start' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.sm },
 });

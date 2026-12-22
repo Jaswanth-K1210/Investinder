@@ -2,18 +2,22 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { InvestorDetails } from '@/components/investor-details';
-import { QueryView, Row, Screen } from '@/components/ui';
-import { useApi } from '@/lib/session';
+import { Button, QueryView, Row, Screen } from '@/components/ui';
+import { useSession } from '@/lib/session';
 
 export default function InvestorProfileScreen() {
-  const api = useApi();
-  const me = useQuery({ queryKey: ['investor', 'me'], queryFn: () => api.me() });
+  const { api, demo } = useSession();
+  const me = useQuery({ queryKey: ['investor', 'me'], queryFn: () => api.account.get() });
   return (
-    <Screen title="Profile" onLongPressTitle={() => router.push('/demo')}>
+    <Screen
+      title="Profile"
+      {...(demo ? { onLongPressTitle: () => router.push('/demo') } : {})}
+      right={<Button kind="quiet" label="Settings" onPress={() => router.push('/settings')} />}
+    >
       <QueryView query={me}>
         {(data) => (
           <ScrollView>
-            {data.role === 'investor' ? (
+            {data.investor ? (
               <Row>
                 <InvestorDetails investor={data.investor} />
               </Row>

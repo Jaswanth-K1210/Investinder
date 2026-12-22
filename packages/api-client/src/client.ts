@@ -1,4 +1,9 @@
 import type {
+  Account,
+  CreateStartup,
+  PutInvestorProfile,
+  UpdateAccount,
+  UpdateStartup,
   Cooldown,
   Health,
   Interest,
@@ -18,22 +23,37 @@ import type {
   Tag,
 } from '@investinder/contracts';
 
-export type Me =
-  | { role: 'investor'; name: string; investor: InvestorProfile }
-  | { role: 'startup'; name: string; startupId: string; startupSlug: string; owner: boolean };
-
 /**
  * Everything a screen can ask for. Screens use only this interface, so the mock can be replaced
  * by the real API without changing them. Every method rejects with ApiError.
  */
 export interface ApiClient {
   health(): Promise<Health>;
-  me(): Promise<Me>;
+  auth: {
+    startEmail(email: string): Promise<void>;
+    verifyEmail(email: string, code: string): Promise<Account>;
+    withIdToken(
+      provider: 'google' | 'apple',
+      input: { idToken: string; nonce: string; name?: string },
+    ): Promise<Account>;
+    withLinkedIn(input: { code: string; redirectUri: string }): Promise<Account>;
+    signOut(): Promise<void>;
+  };
+  account: {
+    get(): Promise<Account>;
+    update(change: UpdateAccount): Promise<Account>;
+    /** Deletes the account and everything that belongs to it. */
+    remove(): Promise<void>;
+    saveInvestor(profile: PutInvestorProfile): Promise<InvestorProfile>;
+    submitInvestor(): Promise<InvestorProfile>;
+  };
   feed: {
     discover(cursor?: string | null): Promise<Page<Reel>>;
     following(cursor?: string | null): Promise<Page<Reel>>;
   };
   startups: {
+    create(startup: CreateStartup): Promise<StartupProfile>;
+    update(id: string, change: UpdateStartup): Promise<StartupProfile>;
     get(slug: string): Promise<StartupProfile>;
     posts(slug: string, cursor?: string | null): Promise<Page<Post>>;
     follow(id: string): Promise<void>;

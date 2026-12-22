@@ -9,7 +9,12 @@
     "./testing": "./src/testing.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json"
+    "postinstall": "prisma generate",
+    "generate": "prisma generate",
+    "migrate:deploy": "prisma migrate deploy",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:integration": "vitest run"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",

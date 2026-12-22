@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { space } from '@investinder/tokens';
 import { Button, Screen, T } from '@/components/ui';
@@ -6,7 +6,9 @@ import { useSession, type Persona } from '@/lib/session';
 
 /** Opened by a long press on the Profile title. For guided sessions only. */
 export default function Demo() {
-  const { persona, setPersona, offline, setOffline } = useSession();
+  const { persona, demo } = useSession();
+  if (!demo) return <Redirect href="/" />;
+  const { offline, setOffline, setPersona } = demo;
   const choose = (next: Persona) => {
     setPersona(next);
     router.dismissTo('/');

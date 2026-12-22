@@ -9,7 +9,10 @@
     "export:web": "expo export --platform web --output-dir dist",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:web": "expo export --platform web --output-dir dist",
+    "build:web:live": "node e2e/build-live.mjs",
+    "test:e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

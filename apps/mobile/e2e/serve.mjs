@@ -3,7 +3,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
-const root = join(import.meta.dirname, '..', 'dist');
+const root = join(import.meta.dirname, '..', process.env.DIST ?? 'dist');
 const types = {
   '.html': 'text/html',
   '.js': 'text/javascript',

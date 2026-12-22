@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  startup
+  investor
+  viewer
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+}
+
+enum AuthProvider {
+  google
+  linkedin
+  apple
+  email
+}
+
+enum VerificationStatus {
+  unverified
+  pending
+  verified
+  rejected
+}
+
+enum StartupStatus {
+  active
+  hidden
+  suspended
+}
+
+enum MemberRole {
+  owner
+  member
+}
+
+enum Stage {
+  idea
+  prototype
+  launched
+  growing
+}
+
+/// Deleting an account deletes this row and everything that belongs to it.
+model User {
+  id               String     @id @default(uuid(7)) @db.Uuid
+  email            String     @unique
+  name             String     @default("")
+  role             Role?
+  status           UserStatus @default(active)
+  /// ISO country the person gave at sign-up.
+  country          String?    @db.Char(2)
+  /// When the 18+ check passed. The birth date itself is never stored.
+  adultConfirmedAt DateTime?  @map("adult_confirmed_at") @db.Timestamptz(3)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  identities    AuthIdentity[]
+  refreshTokens RefreshToken[]
+  consents      Consent[]
+  memberships   StartupMember[]
+  investor      InvestorProfile?
+
+  @@map("users")
+}
+
+model AuthIdentity {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  provider   AuthProvider
+  providerId String       @map("provider_id")
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+/// One row per issued token. A family is one signed-in device.
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model EmailCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  email      String
+  codeHash   String    @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email, createdAt])
+  @@index([expiresAt])
+  @@map("email_codes")
+}
+
+/// Which text someone agreed to, and when. Never updated, only added.
+model Consent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  document   String
+  version    String
+  acceptedAt DateTime @map("accepted_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, document, version])
+  @@map("consents")
+}
+
+model Startup {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  slug        String        @unique
+  name        String
+  oneLiner    String        @map("one_liner")
+  about       String        @default("")
+  sector      String
+  stage       Stage
+  city        String
+  websiteUrl  String?       @map("website_url")
+  timeZone    String        @map("time_zone")
+  cadenceDays Int           @map("cadence_days")
+  status      StartupStatus @default(active)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members StartupMember[]
+
+  @@index([status, createdAt])
+  @@map("startups")
+}
+
+model StartupMember {
+  startupId String     @map("startup_id") @db.Uuid
+  userId    String     @unique @map("user_id") @db.Uuid
+  role      MemberRole
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  startup   Startup    @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([startupId, userId])
+  @@map("startup_members")
+}
+
+model InvestorProfile {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  userId       String             @unique @map("user_id") @db.Uuid
+  bio          String             @default("")
+  thesis       String
+  linkedinUrl  String?            @map("linkedin_url")
+  sectors      String[]
+  stages       Stage[]
+  verification VerificationStatus @default(unverified)
+  submittedAt  DateTime?          @map("submitted_at") @db.Timestamptz(3)
+  reviewedAt   DateTime?          @map("reviewed_at") @db.Timestamptz(3)
+  /// No foreign key: the review stays valid after a reviewer leaves.
+  reviewerId   String?            @map("reviewer_id") @db.Uuid
+  /// What the admin checked. Never sent to anyone but admins.
+  reviewNotes  String?            @map("review_notes")
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pastInvestments PastInvestment[]
+
+  @@index([verification, submittedAt])
+  @@map("investor_profiles")
+}
+
+model PastInvestment {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  investorId  String  @map("investor_id") @db.Uuid
+  company     String
+  year        Int
+  evidenceUrl String? @map("evidence_url")
+  checked     Boolean @default(false)
+
+  investor InvestorProfile @relation(fields: [investorId], references: [id], onDelete: Cascade)
+
+  @@index([investorId])
+  @@map("past_investments")
+}
+
+/// Who did what. Holds ids and codes only: no names, emails or message text.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  targetType String   @map("target_type")
+  targetId   String?  @map("target_id")
+  details    Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

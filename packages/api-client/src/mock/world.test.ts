@@ -160,6 +160,6 @@ describe('mock world', () => {
 
   it('can simulate being offline', async () => {
     world.setOffline(true);
-    await expect(investor.me()).rejects.toMatchObject({ code: 'offline' });
+    await expect(investor.account.get()).rejects.toMatchObject({ code: 'offline' });
   });
 });

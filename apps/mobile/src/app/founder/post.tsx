@@ -28,9 +28,9 @@ export default function PostScreen() {
   const me = useQuery({
     queryKey: ['startup', 'profile'],
     queryFn: async () => {
-      const account = await api.me();
-      if (account.role !== 'startup') throw new Error('Not a startup account');
-      return api.startups.get(account.startupSlug);
+      const { startup } = await api.account.get();
+      if (!startup) throw new Error('Not a startup account');
+      return api.startups.get(startup.slug);
     },
   });
   const reset = () => {

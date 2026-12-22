@@ -105,14 +105,22 @@ All phases run in order in one go, except for the Docker question after Phase 5.
 
 ## 2. Build decisions
 
-| ID  | Phase | Decision                                                                               | Why                                                              |
-| --- | ----- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| B1  | 0     | Added `packages/server` for server-only adapters and services shared by API and worker | The layout has no home for them, and `core` must stay pure       |
-| B2  | 0     | TypeScript 6.0.3, not 7.1                                                              | Expo SDK 58 pins 6.0, and typescript-eslint supports up to 6.0   |
-| B3  | 0     | Prisma 7.10.1, not 8                                                                   | npm's "latest" is an 8.0 release candidate                       |
-| B4  | 0     | BullMQ 5.81.6, not 6                                                                   | Maintained line with the API this code was written against       |
-| B5  | 0     | SeaweedFS from Docker Hub as local S3                                                  | S3 compatible, light, and not on quay.io                         |
-| B6  | 0     | Mobile end-to-end tests run on the browser build of the Expo app                       | No phone or emulator here. It proves flows, not native behaviour |
-| B7 | 1 | Dependencies for Phases 1 to 6 were installed in one batch | The development disk is slow, and each install costs minutes |
-| B8 | 1 | The mock already uses the real cooldown and interest rules from `packages/core` | One set of rules, so the prototype cannot teach testers something the product does not do |
-| B9 | 1 | The demo switch is a long press on the Profile title | Hidden from testers, easy for whoever guides the session |
+| ID  | Phase | Decision                                                                                                           | Why                                                                                       |
+| --- | ----- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| B1  | 0     | Added `packages/server` for server-only adapters and services shared by API and worker                             | The layout has no home for them, and `core` must stay pure                                |
+| B2  | 0     | TypeScript 6.0.3, not 7.1                                                                                          | Expo SDK 58 pins 6.0, and typescript-eslint supports up to 6.0                            |
+| B3  | 0     | Prisma 7.10.1, not 8                                                                                               | npm's "latest" is an 8.0 release candidate                                                |
+| B4  | 0     | BullMQ 5.81.6, not 6                                                                                               | Maintained line with the API this code was written against                                |
+| B5  | 0     | SeaweedFS from Docker Hub as local S3                                                                              | S3 compatible, light, and not on quay.io                                                  |
+| B6  | 0     | Mobile end-to-end tests run on the browser build of the Expo app                                                   | No phone or emulator here. It proves flows, not native behaviour                          |
+| B7  | 1     | Dependencies for Phases 1 to 6 were installed in one batch                                                         | The development disk is slow, and each install costs minutes                              |
+| B8  | 1     | The mock already uses the real cooldown and interest rules from `packages/core`                                    | One set of rules, so the prototype cannot teach testers something the product does not do |
+| B9  | 1     | The demo switch is a long press on the Profile title                                                               | Hidden from testers, easy for whoever guides the session                                  |
+| B10 | 1     | After publishing, the app goes to the profile at once instead of waiting for a refresh                             | A slow network could pull a founder out of their next update                              |
+| B11 | 2     | Birth dates are checked once and not stored. Only the time of the check is kept                                    | plan.md asks for an 18+ check, not for birth dates. Less personal data to protect         |
+| B12 | 2     | Someone who signs in with a new provider joins an existing account only if the provider says the email is verified | Otherwise anyone could take over an account by typing its address elsewhere               |
+| B13 | 2     | The role cannot be changed after it is chosen                                                                      | Startups and investors see different private data                                         |
+| B14 | 2     | Registration starts closed in production, and India is the only country                                            | plan.md section 9, until the lawyer has answered                                          |
+| B15 | 2     | Production refuses to start without a secret and an email sender                                                   | The fallback prints sign-in codes, which must never reach real logs                       |
+| B16 | 2     | The app runs on fictional data unless it is built with `EXPO_PUBLIC_DATA=live`                                     | Later screens still need the mock until their phase is built                              |
+| B17 | 2     | Tests load a saved copy of the migrated database, named after a hash of the migrations                             | Creating a database for each test file took over 10 seconds on this disk                  |

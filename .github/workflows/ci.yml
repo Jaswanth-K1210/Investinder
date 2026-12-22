@@ -52,6 +52,9 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Apply the migrations to an empty database
+        run: pnpm --filter @investinder/db migrate:deploy
+        env: { DATABASE_URL: 'postgresql://test:test@127.0.0.1:5432/test' }
       - run: pnpm test:integration
 
   mobile-e2e:
@@ -74,6 +77,24 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with: { name: mobile-screens, path: apps/mobile/screens, retention-days: 7 }
+
+  live-e2e:
+    name: sign-up flows against the real API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web:live
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e:live
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: live-e2e-results, path: apps/mobile/test-results, retention-days: 3 }
 
   readme:
     name: fresh clone, following the README

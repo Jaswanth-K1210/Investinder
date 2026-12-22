@@ -5,8 +5,8 @@ Read CLAUDE.md first, then this file, then the current phase in implementation-p
 
 ## Now
 
-- **Current phase:** 1
-- **Next action:** finish Phase 1 checks
+- **Current phase:** 2
+- **Next action:** finish the live browser flow (`apps/mobile/e2e/live.spec.ts`), then mark the checks
 - **CI visibility:** yes, through `gh run list` and `gh run view`
 
 ## Environment
@@ -24,8 +24,8 @@ PASSED (with the command that proved it), TESTED WITH FAKE, PENDING DOCKER, NEED
 | Phase | State |
 |---|---|
 | Phase 0: Foundations | DONE. Real phone check is NEEDS HUMAN |
-| Phase 1: Clickable prototype on mock data | In progress |
-| Phase 2: Backend core, accounts and profiles | TODO |
+| Phase 1: Clickable prototype on mock data | DONE. Real phone checks are NEEDS HUMAN |
+| Phase 2: Backend core, accounts and profiles | In progress |
 | Phase 3: Posts and video | TODO |
 | Phase 4: Streak engine | TODO |
 | Phase 5: Discover, follow, pass and interest | TODO |
@@ -79,38 +79,42 @@ with Playwright at iPhone 13 size, and Maestro flows are written for real phones
 
 *1A: mock layer*
 
-- [ ] 1. Zod contracts for startups, posts, streaks, investors, interests, matches and messages.
-- [ ] 2. An `api-client` interface with a mock version. Screens call only this interface, so Phase 2 onward swaps in the real one without rewriting screens.
-- [ ] 3. Fictional seed data: 12 startups, 60 posts, 4 investors, with varied streaks including broken, shielded, brand new and Ironclad. Use invented names and licence-free or self-recorded clips.
+- [x] 1. Zod contracts for startups, posts, streaks, investors, interests, matches and messages.
+- [x] 2. An `api-client` interface with a mock version. Screens call only this interface, so Phase 2 onward swaps in the real one without rewriting screens.
+- [x] 3. Fictional seed data: 12 startups, 60 posts, 4 investors, with varied streaks including broken, shielded, brand new and Ironclad. Use invented names and licence-free or self-recorded clips.
 
 *1B: investor flow*
 
-- [ ] 4. Discover: full-screen vertical feed with preloading of the next 2 reels; swipe up, right and left; buttons for each action; 5 second Undo.
-- [ ] 5. Following, Matches with cooldown progress bars, chat, Profile.
+- [x] 4. Discover: full-screen vertical feed with preloading of the next 2 reels; swipe up, right and left; buttons for each action; 5 second Undo.
+- [x] 5. Following, Matches with cooldown progress bars, chat, Profile.
 
 *1C: startup flow*
 
-- [ ] 6. Profile with streak panel: large number, cadence, heatmap, shields used, longest streak.
-- [ ] 7. Post sheet for all four formats. Mock publishing is enough.
-- [ ] 8. Matches with interest cards, accept and decline. Basic Analytics.
-- [ ] 9. A hidden switch between investor and startup views, for demos.
+- [x] 6. Profile with streak panel: large number, cadence, heatmap, shields used, longest streak.
+- [x] 7. Post sheet for all four formats. Mock publishing is enough.
+- [x] 8. Matches with interest cards, accept and decline. Basic Analytics.
+- [x] 9. A hidden switch between investor and startup views, for demos.
 
 **Done when**
 
 | Check | Result | Proof |
 |---|---|---|
-| Both flows can be completed end to end on a real iPhone and a real Android phone. | TODO | |
-| The feed scrolls smoothly on an iPhone 13 class device in a release build. | TODO | |
-| Swipe right leads to interest, acceptance, then chat, across the demo switch. | TODO | |
-| Swipe left starts a cooldown that appears in Matches. | TODO | |
-| The app works with VoiceOver, and without using gestures. | TODO | |
-| The disclaimer is on every startup profile, and no banned words appear. | TODO | |
+| Both flows can be completed end to end on a real iPhone and a real Android phone. | NEEDS HUMAN | Both flows pass in a browser at iPhone 13 size: `pnpm --filter @investinder/mobile test:e2e`, 9 of 9, CI run 51163533394 |
+| The feed scrolls smoothly on an iPhone 13 class device in a release build. | NEEDS HUMAN | Needs a release build on a real iPhone 13 class device |
+| Swipe right leads to interest, acceptance, then chat, across the demo switch. | PASSED | `e2e/prototype.spec.ts` "interest, acceptance and chat" and "swiping right", in a browser, CI run 51163533394 |
+| Swipe left starts a cooldown that appears in Matches. | PASSED | `e2e/prototype.spec.ts` "swiping left starts a cooldown", in a browser, CI run 51163533394 |
+| The app works with VoiceOver, and without using gestures. | NEEDS HUMAN | Every action has a labelled button and the flows pass without gestures in a browser. VoiceOver itself needs an iPhone |
+| The disclaimer is on every startup profile, and no banned words appear. | PASSED | `e2e/prototype.spec.ts` "every startup profile has the disclaimer", and `pnpm check:copy` for banned words |
 
 ---
 
 ## Phase 2: Backend core, accounts and profiles
 
-**Plan:** not written yet
+**Plan:** Permission tests first. Every API route must declare who may use it, or the server refuses to start.
+The same API tests run on PGlite here and on real PostgreSQL in CI. Sign-in providers and email sit
+behind interfaces and are tested with fakes. The app keeps the mock world for screens whose phase has
+not come yet, and uses the real API when built with `EXPO_PUBLIC_DATA=live`. A browser flow signs up,
+signs in again and deletes the account against the real API.
 
 **Steps**
 

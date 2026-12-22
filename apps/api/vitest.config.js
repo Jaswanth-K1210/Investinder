@@ -1,1 +1,1 @@
-export { base as default } from '@investinder/config/vitest';
+export { withDatabase as default } from '@investinder/config/vitest';

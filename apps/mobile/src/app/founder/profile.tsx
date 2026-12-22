@@ -4,18 +4,18 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { StartupProfileView } from '@/components/startup-profile';
 import { Button, Notice, QueryView, Screen } from '@/components/ui';
-import { useApi } from '@/lib/session';
+import { useSession } from '@/lib/session';
 
 export default function FounderProfile() {
-  const api = useApi();
+  const { api, demo } = useSession();
   const queries = useQueryClient();
   const [removing, setRemoving] = useState<string | null>(null);
   const profile = useQuery({
     queryKey: ['startup', 'profile'],
     queryFn: async () => {
-      const me = await api.me();
-      if (me.role !== 'startup') throw new Error('Not a startup account');
-      return api.startups.get(me.startupSlug);
+      const { startup } = await api.account.get();
+      if (!startup) throw new Error('Not a startup account');
+      return api.startups.get(startup.slug);
     },
     refetchOnMount: 'always',
   });
@@ -27,7 +27,11 @@ export default function FounderProfile() {
     },
   });
   return (
-    <Screen title={profile.data?.name ?? 'Profile'} onLongPressTitle={() => router.push('/demo')}>
+    <Screen
+      title={profile.data?.name ?? 'Profile'}
+      {...(demo ? { onLongPressTitle: () => router.push('/demo') } : {})}
+      right={<Button kind="quiet" label="Settings" onPress={() => router.push('/settings')} />}
+    >
       {remove.isError ? (
         <Notice title="The update was not deleted" detail="Please try again." />
       ) : null}
