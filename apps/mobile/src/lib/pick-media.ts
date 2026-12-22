@@ -1,5 +1,6 @@
 import { PHOTOS_MAX, PHOTO_TYPES, VIDEO_MAX_SECONDS, VIDEO_TYPES } from '@investinder/contracts';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 import type { PickedFile } from './outbox';
 
 export interface Picked extends PickedFile {
@@ -8,6 +9,8 @@ export interface Picked extends PickedFile {
 }
 export type PickResult = { picked: Picked[] } | { problem: string } | null;
 
+/** The picker gives milliseconds on phones, but seconds in a browser. */
+const DURATION_UNITS = Platform.OS === 'web' ? 1 : 1000;
 const known = [...VIDEO_TYPES, ...PHOTO_TYPES] as const;
 
 function read(result: ImagePicker.ImagePickerResult): PickResult {
@@ -20,7 +23,7 @@ function read(result: ImagePicker.ImagePickerResult): PickResult {
     picked.push({
       uri: asset.uri,
       contentType,
-      seconds: asset.duration ? asset.duration / 1000 : null,
+      seconds: asset.duration ? asset.duration / DURATION_UNITS : null,
     });
   }
   return { picked };

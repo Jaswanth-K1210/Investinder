@@ -106,4 +106,21 @@ test('a video survives a lost connection, goes live once, and its copy does not 
   await (await chooser).setFiles(clip(10));
   await expect(text(page, 'Videos need at least 15 seconds.')).toBeVisible();
   await expect(button(page, 'Publish')).toBeDisabled();
+
+  // Our own processing failed: the founder reads why, and can try again. The server side of this
+  // is tested in apps/api, so here only its answer is changed.
+  await page.route('**/startups/clip-works/posts', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.items[0], { status: 'failed', failure: 'processing' });
+    await route.fulfill({ response, json: body });
+  });
+  // Saving an edit makes the app read its updates again.
+  await tab(page, 'Profile').click();
+  await button(page, 'Edit words').click();
+  await button(page, 'Save').click();
+  await expect(text(page, /We could not prepare this video. Your time is saved/)).toBeVisible();
+  const again = page.waitForRequest((sent) => /\/posts\/[^/]+\/publish$/.test(sent.url()));
+  await button(page, 'Try again').click();
+  expect((await again).method()).toBe('POST');
 });

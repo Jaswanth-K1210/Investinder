@@ -5,7 +5,8 @@ investors discover them by watching who keeps showing up. `plan.md` is the sourc
 
 ## Set up
 
-You need Node 22.13 or newer on the 22 line (or 24.3+), and pnpm 10 (`npm install -g pnpm@10.32.1`).
+You need Node 22.13 or newer on the 22 line (or 24.3+), pnpm 10 (`npm install -g pnpm@10.32.1`),
+and [FFmpeg](https://ffmpeg.org/download.html) 6 or newer on the PATH, which checks and converts uploaded videos.
 
 ```
 pnpm install
