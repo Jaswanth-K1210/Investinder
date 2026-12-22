@@ -20,6 +20,14 @@ export default function InvestorProfileScreen() {
             {data.investor ? (
               <Row>
                 <InvestorDetails investor={data.investor} />
+                {!demo && ['unverified', 'rejected'].includes(data.investor.verification) ? (
+                  <Button
+                    kind="plain"
+                    label="Get verified"
+                    style={{ alignSelf: 'flex-start' }}
+                    onPress={() => router.push('/verify')}
+                  />
+                ) : null}
               </Row>
             ) : null}
           </ScrollView>

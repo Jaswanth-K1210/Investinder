@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -21,6 +22,8 @@ import type { Phase } from './home-path';
 import { createOutbox, type Outbox } from './outbox';
 import { createOutboxFiles } from './outbox-files';
 import { createSecureTokenStore } from './token-store';
+import { uuid } from './uuid';
+import { createWatchLog, type Watched } from './watch-log';
 
 export type Persona = 'investor' | 'startup';
 
@@ -28,6 +31,8 @@ interface Session {
   api: ApiClient;
   /** Updates on their way to the server. They survive a lost connection and a closed app. */
   outbox: Outbox;
+  /** Notes what an investor watched. Does nothing for anyone else. */
+  watched(event: Watched): void;
   phase: Phase;
   account: Account | null;
   /** Which side of the app to show. */
@@ -83,6 +88,32 @@ function useOutboxFor(queries: QueryClient, owner: string | null, api: ApiClient
   return outbox;
 }
 
+/** Collects what `owner` watches. The app going to the background sends the rest. */
+function useWatched(owner: string | null, api: ApiClient): (event: Watched) => void {
+  const log = useMemo(
+    () => (owner ? createWatchLog({ id: uuid, send: (events) => api.views.send(events) }) : null),
+    [owner, api],
+  );
+  useEffect(() => {
+    if (!log) return;
+    const app = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') log.flush();
+    });
+    return () => {
+      app.remove();
+      log.clear();
+    };
+  }, [log]);
+  return useCallback(
+    (event) => {
+      log?.add(event);
+      // The reel on screen reports itself just after the app has left.
+      if (AppState.currentState !== 'active') log?.flush();
+    },
+    [log],
+  );
+}
+
 function DemoProvider({ children }: { children: ReactNode }) {
   const [world] = useState(() => createMockWorld({ latencyMs: 250 }));
   const [clients] = useState(() => ({
@@ -93,10 +124,12 @@ function DemoProvider({ children }: { children: ReactNode }) {
   const [persona, setPersona] = useState<Persona>('investor');
   const [offline, setOffline] = useState(false);
   const outbox = useOutboxFor(queries, 'demo', clients.startup);
+  const watched = useWatched(persona === 'investor' ? 'demo' : null, clients.investor);
   const session = useMemo<Session>(
     () => ({
       api: clients[persona],
       outbox,
+      watched,
       phase: 'ready',
       account: null,
       persona,
@@ -117,7 +150,7 @@ function DemoProvider({ children }: { children: ReactNode }) {
         },
       },
     }),
-    [clients, persona, offline, queries, world, outbox],
+    [clients, persona, offline, queries, world, outbox, watched],
   );
   return (
     <QueryClientProvider client={queries}>
@@ -164,11 +197,13 @@ function LiveProvider({ children }: { children: ReactNode }) {
   }, [api, tokens, attempt]);
 
   const outbox = useOutboxFor(queries, account?.role === 'startup' ? account.id : null, api);
+  const watched = useWatched(account?.role === 'investor' ? account.id : null, api);
 
   const session = useMemo<Session>(
     () => ({
       api,
       outbox,
+      watched,
       phase,
       account,
       persona: account?.role === 'startup' ? 'startup' : 'investor',
@@ -189,7 +224,7 @@ function LiveProvider({ children }: { children: ReactNode }) {
       },
       demo: null,
     }),
-    [api, phase, account, queries, outbox],
+    [api, phase, account, queries, outbox, watched],
   );
   return (
     <QueryClientProvider client={queries}>

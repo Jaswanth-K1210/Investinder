@@ -1,3 +1,4 @@
+import { ApiError } from '@investinder/api-client';
 import type { Reel } from '@investinder/contracts';
 import { color, space } from '@investinder/tokens';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,6 +9,12 @@ import { ReelList } from '@/components/reel-list';
 import { Button, errorText, Notice, T } from '@/components/ui';
 import { createPendingActions, type PendingAction } from '@/lib/pending-action';
 import { useApi } from '@/lib/session';
+
+function swipeProblem(name: string, error: unknown): string {
+  if (error instanceof ApiError && error.reason === 'not_verified')
+    return 'Only verified investors can show interest. You can get verified from your profile.';
+  return `${name} did not get through. Please try again.`;
+}
 
 export default function Discover() {
   const api = useApi();
@@ -51,9 +58,9 @@ export default function Discover() {
                 queryKey: ['investor'],
                 predicate: ({ queryKey }) => queryKey[1] !== 'discover',
               }),
-            () => {
+            (error: unknown) => {
               show();
-              setProblem(`${reel.startup.name} did not get through. Please try again.`);
+              setProblem(swipeProblem(reel.startup.name, error));
             },
           ),
       });
@@ -82,6 +89,7 @@ export default function Discover() {
       ) : (
         <ReelList
           reels={reels}
+          source="discover"
           onEndReached={() => {
             if (feed.hasNextPage && !feed.isFetching) void feed.fetchNextPage();
           }}

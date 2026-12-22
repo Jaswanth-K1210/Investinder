@@ -60,3 +60,22 @@ export const reelSchema = z.object({
   sinceLastSeen: sinceLastSeenSchema.nullable(),
 });
 export type Reel = z.infer<typeof reelSchema>;
+
+export const expressInterestSchema = z.strictObject({ postId: idSchema });
+
+/** What someone watched. The app makes the ids, so a batch that is sent again counts once. */
+export const VIEW_BATCH_MAX = 50;
+export const viewEventSchema = z.union([
+  z.strictObject({
+    id: idSchema,
+    postId: idSchema,
+    source: z.enum(['discover', 'following', 'profile']),
+    watchedMs: z.number().int().min(0).max(3_600_000),
+  }),
+  /** A visit to a startup's profile. */
+  z.strictObject({ id: idSchema, startupId: idSchema }),
+]);
+export type ViewEvent = z.infer<typeof viewEventSchema>;
+export const viewEventsSchema = z.strictObject({
+  events: z.array(viewEventSchema).min(1).max(VIEW_BATCH_MAX),
+});

@@ -70,6 +70,11 @@ model User {
   consents      Consent[]
   memberships   StartupMember[]
   investor      InvestorProfile?
+  follows       Follow[]
+  passes        Pass[]
+  viewEvents    ViewEvent[]
+  seenPosts     SeenPost[]
+  feedSessions  FeedSession[]
 
   @@map("users")
 }
@@ -157,6 +162,11 @@ model Startup {
   streakWindows   StreakWindow[]
   badges          Badge[]
   streakReminders StreakReminder[]
+  follows         Follow[]
+  passes          Pass[]
+  interests       Interest[]
+  matches         Match[]
+  viewEvents      ViewEvent[]
 
   @@index([status, createdAt])
   @@map("startups")
@@ -194,6 +204,8 @@ model InvestorProfile {
 
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   pastInvestments PastInvestment[]
+  interests       Interest[]
+  matches         Match[]
 
   @@index([verification, submittedAt])
   @@map("investor_profiles")
@@ -275,11 +287,15 @@ model Post {
   removedAt     DateTime?  @map("removed_at") @db.Timestamptz(3)
   duplicateAt   DateTime?  @map("duplicate_at") @db.Timestamptz(3)
   duplicateOfId String?    @map("duplicate_of_id") @db.Uuid
+  /// How many different people watched it, and watched it to the end. Kept after raw events go.
+  views         Int        @default(0)
+  completions   Int        @default(0)
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   startup Startup      @relation(fields: [startupId], references: [id], onDelete: Cascade)
   media   MediaAsset[]
+  seenBy  SeenPost[]
 
   @@unique([startupId, clientKey])
   @@index([startupId, publishedAt])
@@ -420,4 +436,136 @@ model StreakReminder {
 
   @@id([startupId, closesAt, hoursBefore])
   @@map("streak_reminders")
+}
+
+model Follow {
+  userId    String   @map("user_id") @db.Uuid
+  startupId String   @map("startup_id") @db.Uuid
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startup   Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, startupId])
+  @@index([startupId, createdAt])
+  @@map("follows")
+}
+
+/// One row for each pass. The newest one that is not cleared is the running cooldown. Never shown
+/// to startups in a way that tells who passed.
+model Pass {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  startupId   String    @map("startup_id") @db.Uuid
+  /// 1 for the first pass since the investor last showed interest.
+  count       Int
+  passedAt    DateTime  @map("passed_at") @db.Timestamptz(3)
+  hiddenUntil DateTime  @map("hidden_until") @db.Timestamptz(3)
+  /// For "Since you last saw them".
+  streakThen  Int       @map("streak_then")
+  clearedAt   DateTime? @map("cleared_at") @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startup     Startup   @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startupId, passedAt])
+  @@index([startupId, passedAt])
+  @@map("passes")
+}
+
+enum InterestStatus {
+  pending
+  accepted
+  declined
+  withdrawn
+  expired
+}
+
+/// The migration adds a unique index on the pending ones: one for each investor and startup.
+model Interest {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  investorId  String          @map("investor_id") @db.Uuid
+  startupId   String          @map("startup_id") @db.Uuid
+  /// The reel that triggered it. No foreign key: the interest outlives the post.
+  postId      String          @map("post_id") @db.Uuid
+  status      InterestStatus  @default(pending)
+  createdAt   DateTime        @map("created_at") @db.Timestamptz(3)
+  respondedAt DateTime?       @map("responded_at") @db.Timestamptz(3)
+  investor    InvestorProfile @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  startup     Startup         @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  match       Match?
+
+  @@index([investorId, startupId, createdAt])
+  @@index([startupId, createdAt])
+  @@index([status, createdAt])
+  @@map("interests")
+}
+
+model Match {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  interestId String          @unique @map("interest_id") @db.Uuid
+  investorId String          @map("investor_id") @db.Uuid
+  startupId  String          @map("startup_id") @db.Uuid
+  createdAt  DateTime        @map("created_at") @db.Timestamptz(3)
+  /// Unmatched. The chat is closed for both, and the investor may try again after 60 days.
+  closedAt   DateTime?       @map("closed_at") @db.Timestamptz(3)
+  interest   Interest        @relation(fields: [interestId], references: [id], onDelete: Cascade)
+  investor   InvestorProfile @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  startup    Startup         @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([investorId, createdAt])
+  @@index([startupId, createdAt])
+  @@map("matches")
+}
+
+enum ViewSource {
+  discover
+  following
+  profile
+}
+
+/// Raw events. Deleted after 90 days (plan.md section 9).
+model ViewEvent {
+  /// Made by the app, so a batch that is sent twice counts once.
+  id        String     @id @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  startupId String     @map("startup_id") @db.Uuid
+  /// Null for a visit to the profile.
+  postId    String?    @map("post_id") @db.Uuid
+  source    ViewSource
+  watchedMs Int        @map("watched_ms")
+  completed Boolean
+  createdAt DateTime   @map("created_at") @db.Timestamptz(3)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startup   Startup    @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([startupId, createdAt])
+  @@index([createdAt])
+  @@map("view_events")
+}
+
+/// Which reels someone has watched, for the order of their feed and to count each person once.
+model SeenPost {
+  userId    String   @map("user_id") @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  completed Boolean
+  seenAt    DateTime @map("seen_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@map("seen_posts")
+}
+
+/// One ranked list, so that later pages neither repeat nor skip. Deleted after a day.
+model FeedSession {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  postIds    String[] @map("post_ids") @db.Uuid
+  startupIds String[] @map("startup_ids") @db.Uuid
+  createdAt  DateTime @map("created_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId])
+  @@map("feed_sessions")
 }

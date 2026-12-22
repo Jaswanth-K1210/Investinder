@@ -31,6 +31,7 @@ export default function Following() {
       ) : (
         <ReelList
           reels={reels}
+          source="following"
           onEndReached={() => {
             if (feed.hasNextPage && !feed.isFetching) void feed.fetchNextPage();
           }}

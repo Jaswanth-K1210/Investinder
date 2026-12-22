@@ -9,6 +9,8 @@ import { loadAccount, type AccountRecord } from './accounts';
 import { HttpError } from './errors';
 import { assertAccess, type Access } from './permissions';
 import { authRoutes } from './routes/auth';
+import { connectionRoutes } from './routes/connections';
+import { feedRoutes } from './routes/feed';
 import { investorRoutes } from './routes/investors';
 import { meRoutes } from './routes/me';
 import { localStorageRoutes } from './routes/local-storage';
@@ -129,6 +131,8 @@ export async function buildApp({
   investorRoutes(app, services);
   postRoutes(app, services);
   streakRoutes(app, services);
+  connectionRoutes(app, services);
+  feedRoutes(app, services);
   if (localStorage) await app.register(localStorageRoutes(localStorage));
   return app;
 }

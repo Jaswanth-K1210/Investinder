@@ -1,6 +1,10 @@
 import {
   accountSchema,
+  cooldownSchema,
+  interestSchema,
+  matchSchema,
   pageOf,
+  reelSchema,
   postDraftSchema,
   streakControlsSchema,
   postSchema,
@@ -47,6 +51,10 @@ export function createRealClient(transport: Transport): ApiClient {
     return account;
   }
   const id = encodeURIComponent;
+  const reels = (feed: string, cursor?: string | null) =>
+    ask(pageOf(reelSchema), 'GET', `/feed/${feed}${cursor ? `?cursor=${id(cursor)}` : ''}`);
+  const answer = (interestId: string, action: string) =>
+    ask(interestSchema, 'POST', `/interests/${id(interestId)}/${action}`);
 
   return {
     health: () => ask(healthSchema, 'GET', '/health', undefined, { guest: true }),
@@ -69,7 +77,6 @@ export function createRealClient(transport: Transport): ApiClient {
       submitInvestor: () => ask(investorProfileSchema, 'POST', '/investor-profile/submit'),
     },
     startups: {
-      ...later<ApiClient['startups']>(['follow', 'unfollow', 'pass']),
       create: (startup) => ask(startupProfileSchema, 'POST', '/startups', startup),
       update: (startupId, change) =>
         ask(startupProfileSchema, 'PATCH', `/startups/${id(startupId)}`, change),
@@ -80,20 +87,36 @@ export function createRealClient(transport: Transport): ApiClient {
           'GET',
           `/startups/${id(slug)}/posts${cursor ? `?cursor=${id(cursor)}` : ''}`,
         ),
+      follow: (startupId) => transport.request('PUT', `/startups/${id(startupId)}/follow`),
+      unfollow: (startupId) => transport.request('DELETE', `/startups/${id(startupId)}/follow`),
+      pass: (startupId) => ask(cooldownSchema, 'POST', `/startups/${id(startupId)}/pass`),
     },
-    feed: later(['discover', 'following']),
-    interests: later(['express', 'list', 'accept', 'decline', 'withdraw']),
-    cooldowns: later(['list']),
-    matches: later([
-      'list',
-      'get',
-      'unmatch',
-      'messages',
-      'send',
-      'markRead',
-      'meetings',
-      'proposeMeeting',
-    ]),
+    feed: {
+      discover: (cursor) => reels('discover', cursor),
+      following: (cursor) => reels('following', cursor),
+    },
+    interests: {
+      express: (startupId, postId) =>
+        ask(interestSchema, 'POST', `/startups/${id(startupId)}/interest`, { postId }),
+      list: () => ask(interestSchema.array(), 'GET', '/interests'),
+      accept: (interestId) => answer(interestId, 'accept'),
+      decline: (interestId) => answer(interestId, 'decline'),
+      withdraw: (interestId) => answer(interestId, 'withdraw'),
+    },
+    cooldowns: { list: () => ask(cooldownSchema.array(), 'GET', '/cooldowns') },
+    views: { send: (events) => transport.request('POST', '/events/views', { events }) },
+    matches: {
+      ...later<ApiClient['matches']>([
+        'get',
+        'unmatch',
+        'messages',
+        'send',
+        'markRead',
+        'meetings',
+        'proposeMeeting',
+      ]),
+      list: () => ask(matchSchema.array(), 'GET', '/matches'),
+    },
     meetings: later(['choose', 'cancel']),
     posts: {
       create: (post) => ask(postDraftSchema, 'POST', '/posts', post),

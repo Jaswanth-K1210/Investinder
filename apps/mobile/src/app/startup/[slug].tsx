@@ -1,4 +1,5 @@
 import { space } from '@investinder/tokens';
+import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -9,10 +10,14 @@ import { useSession } from '@/lib/session';
 
 export default function StartupScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { api, persona, phase } = useSession();
+  const { api, persona, phase, watched } = useSession();
   const queries = useQueryClient();
   const key = [persona, 'startup', slug];
   const profile = useQuery({ queryKey: key, queryFn: () => api.startups.get(slug) });
+  const startupId = profile.data?.id;
+  useEffect(() => {
+    if (startupId) watched({ startupId });
+  }, [startupId, watched]);
   const follow = useMutation({
     mutationFn: ({ id, following }: { id: string; following: boolean }) =>
       following ? api.startups.unfollow(id) : api.startups.follow(id),

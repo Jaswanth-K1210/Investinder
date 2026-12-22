@@ -2,6 +2,7 @@ import {
   createPostHandlers,
   createStreakHandlers,
   failProcessing,
+  sweepConnections,
   type JobHandlers,
   type JobQueue,
   type Jobs,
@@ -16,6 +17,7 @@ export function createHandlers(deps: { log: Log; media: MediaDeps }): JobHandler
     heartbeat: async ({ sentAt }) => deps.log('heartbeat', { sentAt }),
     ...createPostHandlers(deps.media),
     ...createStreakHandlers(deps.media),
+    'connections.sweep': () => sweepConnections(deps.media),
   };
 }
 
@@ -35,4 +37,5 @@ export function createJobErrorHandler(deps: { log: Log; media: MediaDeps }): OnJ
 export async function scheduleRepeating(queue: JobQueue<Jobs>): Promise<void> {
   await queue.every('posts.sweep', 5 * 60_000, {});
   await queue.every('streak.sweep', 5 * 60_000, {});
+  await queue.every('connections.sweep', 60 * 60_000, {});
 }

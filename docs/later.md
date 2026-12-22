@@ -8,3 +8,5 @@ Ideas that are not in the current phase. Review at the next gate.
   native background worker would finish it sooner. (Phase 3)
 - Startups that stopped posting still get a new window, and so a reminder, every cadence. Phase 6 should stop
   reminding after a few missed windows. (Phase 4)
+- Raw view events must go after 90 days, with daily totals kept (plan.md section 9). The daily totals are part
+  of Phase 9, so the deletion belongs there too. Nothing is that old before launch. (Phase 5)

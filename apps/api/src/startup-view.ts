@@ -2,6 +2,8 @@ import type { Sector, StartupProfile, StreakPanel } from '@investinder/contracts
 import type { StreakWindow } from '@investinder/core/streak';
 import type { Db, Prisma } from '@investinder/db';
 import { readStreak } from '@investinder/server';
+import type { AccountRecord } from './accounts';
+import { loadRelations, NO_RELATIONSHIP, relationshipTo } from './relations';
 
 const WINDOWS_SHOWN = 120;
 
@@ -54,6 +56,7 @@ export async function startupProfile(
   db: Db,
   startup: Prisma.StartupGetPayload<object>,
   now: Date,
+  viewer: AccountRecord | null = null,
 ): Promise<StartupProfile> {
   const postCount = await db.post.count({ where: { startupId: startup.id, status: 'published' } });
   const panel = await streakPanel(db, startup, now);
@@ -71,10 +74,11 @@ export async function startupProfile(
     joinedAt: startup.createdAt.toISOString(),
     badges: panel.badges,
     streak: { current, longest, cadenceDays, atRisk },
-    // Followers arrive in Phase 5.
-    followers: 0,
+    followers: await db.follow.count({ where: { startupId: startup.id } }),
     postCount,
     panel,
-    relationship: { following: false, interest: null, matchId: null, hiddenUntil: null },
+    relationship: viewer?.investor
+      ? relationshipTo(await loadRelations(db, viewer, [startup.id]), startup.id, now)
+      : NO_RELATIONSHIP,
   };
 }

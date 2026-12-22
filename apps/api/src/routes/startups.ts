@@ -81,7 +81,7 @@ export function startupRoutes(app: FastifyInstance, services: Services): void {
       const startup = await db.startup.findUnique({ where: { slug: request.params.slug } });
       const own = startup !== null && request.actor?.startup?.id === startup.id;
       if (!startup || (startup.status !== 'active' && !own)) throw new HttpError(404, 'not_found');
-      return startupProfile(db, startup, now());
+      return startupProfile(db, startup, now(), request.actor);
     },
   );
 }

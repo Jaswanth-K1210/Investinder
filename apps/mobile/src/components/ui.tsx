@@ -173,6 +173,8 @@ export function errorText(error: unknown): { title: string; detail: string } {
   if (error instanceof ApiError) {
     if (error.code === 'offline')
       return { title: 'You are offline', detail: 'Check your connection, then try again.' };
+    if (error.reason === 'feed_closed')
+      return { title: 'Not open yet', detail: 'Investors can watch updates here once we open.' };
     if (error.code === 'not_found')
       return { title: 'Nothing here', detail: 'This page may have been removed.' };
   }

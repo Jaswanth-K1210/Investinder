@@ -16,4 +16,6 @@ export type Jobs = {
   'streak.remind': { startupId: string };
   /** Finds streaks and reminders whose job was lost. */
   'streak.sweep': Record<string, never>;
+  /** Marks interest that nobody answered as expired, and drops old feed lists. */
+  'connections.sweep': Record<string, never>;
 };

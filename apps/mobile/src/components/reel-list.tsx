@@ -1,7 +1,8 @@
 import type { Reel } from '@investinder/contracts';
-import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppState,
   FlatList,
   View,
   type LayoutChangeEvent,
@@ -9,21 +10,36 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useSession } from '@/lib/session';
 import { ReelView } from './reel';
 
 interface ReelListProps {
   reels: Reel[];
+  source: 'discover' | 'following';
   onInterest?: (reel: Reel) => void;
   onPass?: (reel: Reel) => void;
   onEndReached: () => void;
 }
 
+/** Videos stop, and watching stops counting, on another tab or in the background. */
+function useOnScreen(): boolean {
+  const focused = useIsFocused();
+  const [open, setOpen] = useState(AppState.currentState !== 'background');
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => setOpen(state === 'active'));
+    return () => listener.remove();
+  }, []);
+  return focused && open;
+}
+
 /** Full-screen pager. Two reels either side stay mounted, so the next two are already loading. */
-export function ReelList({ reels, onInterest, onPass, onEndReached }: ReelListProps) {
+export function ReelList({ reels, source, onInterest, onPass, onEndReached }: ReelListProps) {
   const list = useRef<FlatList<Reel>>(null);
   const [height, setHeight] = useState(0);
   const [active, setActive] = useState(0);
   const still = useReducedMotion();
+  const onScreen = useOnScreen();
+  const { watched } = useSession();
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     setHeight(Math.round(event.nativeEvent.layout.height));
@@ -49,12 +65,15 @@ export function ReelList({ reels, onInterest, onPass, onEndReached }: ReelListPr
           windowSize={5}
           onEndReached={onEndReached}
           onEndReachedThreshold={3}
-          extraData={active}
+          extraData={`${active}:${onScreen}`}
           renderItem={({ item, index }) => (
             <ReelView
               reel={item}
               height={height}
-              active={index === active}
+              active={onScreen && index === active}
+              onWatched={(watchedMs) =>
+                watched({ postId: item.post.id, source, watchedMs: Math.min(watchedMs, 3_600_000) })
+              }
               onOpenProfile={() => router.push(`/startup/${item.startup.slug}`)}
               {...(index < reels.length - 1
                 ? {

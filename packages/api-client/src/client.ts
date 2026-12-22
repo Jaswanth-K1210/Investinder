@@ -24,6 +24,7 @@ import type {
   StartupAnalytics,
   StartupProfile,
   StreakControls,
+  ViewEvent,
 } from '@investinder/contracts';
 
 /**
@@ -72,6 +73,8 @@ export interface ApiClient {
     withdraw(id: string): Promise<Interest>;
   };
   cooldowns: { list(): Promise<Cooldown[]> };
+  /** What an investor watched, in batches. Sending the same events again counts them once. */
+  views: { send(events: ViewEvent[]): Promise<void> };
   matches: {
     list(): Promise<Match[]>;
     get(id: string): Promise<Match>;

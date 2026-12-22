@@ -16,6 +16,7 @@ import {
   createMemoryQueue,
   createPostHandlers,
   createStreakHandlers,
+  sweepConnections,
   failProcessing,
   type Jobs,
   type LocalStorage,
@@ -267,6 +268,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
         heartbeat: async () => undefined,
         ...createPostHandlers(media),
         ...createStreakHandlers(media),
+        'connections.sweep': () => sweepConnections(media),
       };
       await queue.runDue(handlers);
       await Promise.all(failing.splice(0));

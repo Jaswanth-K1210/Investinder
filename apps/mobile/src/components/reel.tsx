@@ -4,7 +4,7 @@ import { color, layout, space } from '@investinder/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { imageSource, videoSource } from '@/lib/demo-media';
@@ -23,6 +23,8 @@ interface ReelProps {
   /** Left out where swiping has no meaning, such as Following. */
   onInterest?: () => void;
   onPass?: () => void;
+  /** Called when the reel leaves the screen, with how long it played or was looked at. */
+  onWatched?: (ms: number) => void;
 }
 
 function Player({ source, active, paused }: { source: string; active: boolean; paused: boolean }) {
@@ -44,6 +46,26 @@ function Player({ source, active, paused }: { source: string; active: boolean; p
       style={[StyleSheet.absoluteFill, styles.video]}
     />
   );
+}
+
+function useWatchTime(active: boolean, counting: boolean, onWatched?: (ms: number) => void) {
+  const total = useRef(0);
+  const report = useEffectEvent((ms: number) => onWatched?.(ms));
+  useEffect(() => {
+    if (!counting) return;
+    const start = Date.now();
+    return () => {
+      total.current += Date.now() - start;
+    };
+  }, [counting]);
+  // After the one above, so the last stretch is already counted.
+  useEffect(() => {
+    if (!active) return;
+    total.current = 0;
+    return () => {
+      if (total.current > 0) report(total.current);
+    };
+  }, [active]);
 }
 
 function RoundButton({
@@ -78,10 +100,12 @@ export function ReelView({
   onNext,
   onInterest,
   onPass,
+  onWatched,
 }: ReelProps) {
   const { post, startup, sinceLastSeen } = reel;
   const [paused, setPaused] = useState(false);
   const video = post.media?.playbackUrl ?? null;
+  useWatchTime(active, active && !(video && paused), onWatched);
   const image = video ? null : imageSource(post.media?.thumbnailUrl ?? null);
 
   const swipe = Gesture.Pan()

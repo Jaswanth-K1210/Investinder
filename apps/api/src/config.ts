@@ -1,3 +1,4 @@
+import { DEFAULT_RANKING, type RankingConfig } from '@investinder/core';
 import { z } from 'zod';
 
 const list = z.string().transform((value) =>
@@ -19,6 +20,10 @@ const envSchema = z.object({
   /** plan.md section 9: India only until the lawyer has answered. */
   SIGN_UP_COUNTRIES: list.default(['IN']),
   REGISTRATION_OPEN: flag.optional(),
+  /** Discover and Following. Off in production until it is opened on purpose. */
+  INVESTOR_FEED_OPEN: flag.optional(),
+  /** JSON with any part of RankingConfig, to tune the feed without a release. */
+  RANKING: z.string().optional(),
   /** Change this when the terms or the privacy policy change. Everyone is then asked again. */
   CONSENT_VERSION: z.string().min(1).default('draft-1'),
 
@@ -32,6 +37,35 @@ const envSchema = z.object({
   AWS_REGION: z.string().min(1).default('ap-south-1'),
 });
 
+const weight = z.number().min(0).max(1);
+const count = z.number().int().min(1);
+const rankingSchema = z
+  .strictObject({
+    weights: z
+      .strictObject({
+        freshness: weight,
+        consistency: weight,
+        thesis: weight,
+        completion: weight,
+        exploration: weight,
+      })
+      .partial(),
+    freshnessHalfLifeHours: z.number().positive(),
+    newStartupEvery: count.min(2),
+    newStartupDays: count,
+    gap: z.number().int().min(1).max(100),
+  })
+  .partial();
+function readRanking(text: string | undefined): RankingConfig {
+  const { weights, ...rest } = rankingSchema.parse(JSON.parse(text ?? '{}'));
+  const given = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+  return {
+    ...DEFAULT_RANKING,
+    ...given,
+    weights: { ...DEFAULT_RANKING.weights, ...(weights as object | undefined) },
+  };
+}
+
 const DEV_SECRET = 'development-only-secret-never-use-in-production';
 
 export interface ApiConfig {
@@ -43,6 +77,8 @@ export interface ApiConfig {
   authSecret: string;
   signUpCountries: string[];
   registrationOpen: boolean;
+  investorFeedOpen: boolean;
+  ranking: RankingConfig;
   consentVersion: string;
   googleClientIds: string[];
   appleClientIds: string[];
@@ -68,6 +104,8 @@ export function readConfig(env: Record<string, string | undefined>): ApiConfig {
     signUpCountries: value.SIGN_UP_COUNTRIES,
     // In production registration starts closed and is opened on purpose.
     registrationOpen: value.REGISTRATION_OPEN ?? !production,
+    investorFeedOpen: value.INVESTOR_FEED_OPEN ?? !production,
+    ranking: readRanking(value.RANKING),
     consentVersion: value.CONSENT_VERSION,
     googleClientIds: value.GOOGLE_CLIENT_IDS,
     appleClientIds: value.APPLE_CLIENT_IDS,

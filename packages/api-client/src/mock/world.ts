@@ -500,6 +500,7 @@ export function createMockWorld({
         decline: async (id) => act(id, 'decline'),
         withdraw: async (id) => act(id, 'withdraw'),
       },
+      views: { send: async () => only('investor') },
       cooldowns: {
         list: async () => {
           only('investor');

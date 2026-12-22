@@ -23,5 +23,5 @@ export const base = {
  * tests run again on real PostgreSQL in the integration suite.
  */
 export const withDatabase = {
-  test: { ...base.test, include: ['src/**/*.test.ts'], exclude: ignored },
+  test: { ...base.test, include: ['src/**/*.test.ts'] },
 };
