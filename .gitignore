@@ -22,3 +22,4 @@ packages/db/src/generated/
 *.keystore
 google-services.json
 GoogleService-Info.plist
+apps/mobile/screens/
