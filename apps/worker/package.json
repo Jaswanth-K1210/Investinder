@@ -6,8 +6,10 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "dev:local": "tsx watch src/local.ts",
+    "rebuild-streaks": "tsx src/rebuild-streaks.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run"
   },
   "dependencies": {
     "@investinder/api": "workspace:*",

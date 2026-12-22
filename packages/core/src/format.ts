@@ -24,6 +24,27 @@ export function shieldText(used: number, months: number): string {
   return `Used ${plural(used, 'shield')} in ${plural(months, 'month')}`;
 }
 
+/** "25 Dec 2026", whatever the time zone or language of the phone. */
+export const dayText = (day: string): string =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+/** Every change of pace or time zone stays on the profile. `today` is a local day. */
+export function cadenceChangeText(
+  change: { day: string; cadenceDays: number; timeZone: string; what: string },
+  today: string,
+): string {
+  const verb = change.day > today ? 'Changes' : 'Changed';
+  const pace = cadenceLabel(change.cadenceDays);
+  const zone = `${change.timeZone.replace(/_/g, ' ')} time`;
+  const to = change.what === 'both' ? `${pace}, ${zone}` : change.what === 'cadence' ? pace : zone;
+  return `${verb} to ${to} on ${dayText(change.day)}`;
+}
+
 /** plan.md section 6: "4 new updates, streak 12 to 26". */
 export function sinceLastSeenText(change: {
   newPosts: number;

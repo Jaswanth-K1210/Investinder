@@ -1,5 +1,6 @@
 import type {
   Account,
+  ChangeCadence,
   CreatePost,
   EditPost,
   PostDraft,
@@ -97,7 +98,9 @@ export interface ApiClient {
   };
   streak: {
     controls(): Promise<StreakControls>;
-    useShield(): Promise<StreakControls>;
+    /** `closedAt` names the missed window, so sending it twice uses one shield. */
+    useShield(closedAt: string): Promise<StreakControls>;
+    changeCadence(next: ChangeCadence): Promise<StreakControls>;
   };
   analytics: { startup(): Promise<StartupAnalytics> };
 }

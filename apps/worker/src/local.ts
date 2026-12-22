@@ -60,6 +60,7 @@ const app = await buildApp({
 await app.listen({ host: config.host, port: config.port });
 // The queue forgets everything when it stops, so pick up what an earlier run left behind.
 await queue.enqueue('posts.sweep', {});
+await queue.enqueue('streak.sweep', {});
 logger.info(
   { port: config.port },
   'local API and worker ready. Emails, with sign-in codes, are printed here',

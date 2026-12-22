@@ -2,6 +2,7 @@ import {
   accountSchema,
   pageOf,
   postDraftSchema,
+  streakControlsSchema,
   postSchema,
   uploadStateSchema,
   signInResultSchema,
@@ -102,7 +103,11 @@ export function createRealClient(transport: Transport): ApiClient {
       edit: (postId, change) => ask(postSchema, 'PATCH', `/posts/${id(postId)}`, change),
       remove: (postId) => transport.request('DELETE', `/posts/${id(postId)}`),
     },
-    streak: later(['controls', 'useShield']),
+    streak: {
+      controls: () => ask(streakControlsSchema, 'GET', '/me/streak'),
+      useShield: (closedAt) => ask(streakControlsSchema, 'POST', '/me/streak/shield', { closedAt }),
+      changeCadence: (next) => ask(streakControlsSchema, 'POST', '/me/streak/cadence', next),
+    },
     analytics: later(['startup']),
   };
 }

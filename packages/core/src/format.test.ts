@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  cadenceChangeText,
   cadenceLabel,
   metricText,
   progress,
@@ -17,6 +18,21 @@ it('always writes cadence beside the streak', () => {
   expect(streakText({ current: 62, cadenceDays: 1 })).toBe('🔥 62 · daily');
   expect(streakText({ current: 12, cadenceDays: 7 })).toBe('🔥 12 · weekly');
   expect(cadenceLabel(3)).toBe('every 3 days');
+});
+it('says what changed, and when it starts', () => {
+  const change = {
+    day: '2026-12-25',
+    cadenceDays: 7,
+    timeZone: 'America/New_York',
+    what: 'cadence',
+  };
+  expect(cadenceChangeText(change, '2026-12-24')).toBe('Changes to weekly on 25 Dec 2026');
+  expect(cadenceChangeText({ ...change, what: 'time_zone' }, '2026-12-25')).toBe(
+    'Changed to America/New York time on 25 Dec 2026',
+  );
+  expect(cadenceChangeText({ ...change, what: 'both' }, '2027-01-01')).toBe(
+    'Changed to weekly, America/New York time on 25 Dec 2026',
+  );
 });
 it('writes shields and changes as in plan.md', () => {
   expect(shieldText(2, 8)).toBe('Used 2 shields in 8 months');

@@ -10,4 +10,10 @@ export type Jobs = {
   'media.delete': Record<string, never>;
   /** Clears drafts nobody finished, and picks up posts and deletions a crash left behind. */
   'posts.sweep': Record<string, never>;
+  /** Works a streak out again: when a window closes, or the time to use a shield ends. */
+  'streak.refresh': { startupId: string };
+  /** 24 hours or 3 hours before a window closes. */
+  'streak.remind': { startupId: string };
+  /** Finds streaks and reminders whose job was lost. */
+  'streak.sweep': Record<string, never>;
 };

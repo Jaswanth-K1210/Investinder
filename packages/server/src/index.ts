@@ -7,6 +7,7 @@ export * from './media/process-post';
 export * from './media/transcoder';
 export * from './queue/types';
 export * from './storage/local';
+export * from './streaks';
 export * from './storage/s3';
 export * from './storage/types';
 export { createMemoryQueue, type MemoryQueue } from './queue/memory';

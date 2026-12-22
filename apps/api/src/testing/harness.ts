@@ -3,6 +3,7 @@ import type {
   CreateStartup,
   PutInvestorProfile,
   SignInResult,
+  Tokens,
 } from '@investinder/contracts';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -14,6 +15,7 @@ import {
   createMemoryMailer,
   createMemoryQueue,
   createPostHandlers,
+  createStreakHandlers,
   failProcessing,
   type Jobs,
   type LocalStorage,
@@ -185,13 +187,13 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
     return body;
   }
   let phones = 0;
+  /** Each request comes from its own network address, or the sign-in limit would stop the tests. */
+  const nextPhone = () => `10.0.${((phones += 1) >> 8) & 255}.${phones & 255}`;
   async function signIn(email: string, name = 'Asha'): Promise<Person> {
-    phones += 1;
     const response = await app.inject({
       method: 'POST',
       url: '/auth/google',
-      // Each person has their own network address, or the sign-in limit would stop the tests.
-      remoteAddress: `10.0.${phones >> 8}.${phones & 255}`,
+      remoteAddress: nextPhone(),
       payload: {
         idToken: `fake:g-${email}:${email}:${name}:padding-padding`,
         nonce: 'n'.repeat(16),
@@ -248,13 +250,24 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
       clock.forward(ms);
       for (const person of signedIn) {
         const { refreshToken } = person;
-        const tokens = await expectOk(call(null, 'POST', '/auth/refresh', { refreshToken }));
+        const response = await app.inject({
+          method: 'POST',
+          url: '/auth/refresh',
+          remoteAddress: nextPhone(),
+          payload: { refreshToken },
+        });
+        if (response.statusCode !== 200) throw new Error(`Refresh failed: ${response.statusCode}`);
+        const tokens = response.json<Tokens>();
         Object.assign(person, { token: tokens.accessToken, refreshToken: tokens.refreshToken });
       }
     },
     async runJobs() {
       jobErrors.length = 0;
-      const handlers = { heartbeat: async () => undefined, ...createPostHandlers(media) };
+      const handlers = {
+        heartbeat: async () => undefined,
+        ...createPostHandlers(media),
+        ...createStreakHandlers(media),
+      };
       await queue.runDue(handlers);
       await Promise.all(failing.splice(0));
       return [...jobErrors];

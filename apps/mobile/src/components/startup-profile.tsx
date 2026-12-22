@@ -61,8 +61,8 @@ export function StartupProfileView({
           </View>
           <Hairline />
           <StreakPanelView panel={profile.panel} />
-          <Hairline />
           {above}
+          <Hairline />
         </View>
       }
       renderItem={({ item }) => (

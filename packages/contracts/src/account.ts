@@ -102,7 +102,13 @@ export const createStartupSchema = z.strictObject({
   cadenceDays: cadenceDaysSchema,
 });
 export type CreateStartup = z.input<typeof createStartupSchema>;
-/** Cadence and time zone are left out on purpose: they have their own rules from Phase 4. */
+/** Both at once, because they share one limit: at most one change every 30 days. */
+export const changeCadenceSchema = z.strictObject({
+  cadenceDays: cadenceDaysSchema,
+  timeZone: timeZoneSchema,
+});
+export type ChangeCadence = z.input<typeof changeCadenceSchema>;
+/** Cadence and time zone are left out on purpose: they have their own rules. */
 export const updateStartupSchema = z
   .strictObject({ ...startupFields, hidden: z.boolean() })
   .partial();

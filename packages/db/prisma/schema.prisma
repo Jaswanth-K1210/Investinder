@@ -142,14 +142,21 @@ model Startup {
   stage       Stage
   city        String
   websiteUrl  String?       @map("website_url")
+  /// Both as chosen at sign-up, and never updated: later changes are rows in cadence_changes.
   timeZone    String        @map("time_zone")
   cadenceDays Int           @map("cadence_days")
   status      StartupStatus @default(active)
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  members StartupMember[]
-  posts   Post[]
+  members         StartupMember[]
+  posts           Post[]
+  cadenceChanges  CadenceChange[]
+  shieldUses      ShieldUse[]
+  streak          StreakSummary?
+  streakWindows   StreakWindow[]
+  badges          Badge[]
+  streakReminders StreakReminder[]
 
   @@index([status, createdAt])
   @@map("startups")
@@ -314,4 +321,103 @@ model StorageDeletion {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("storage_deletions")
+}
+
+/// A request to post more or less often, or in another time zone. It starts with the next window.
+model CadenceChange {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  startupId   String   @map("startup_id") @db.Uuid
+  cadenceDays Int      @map("cadence_days")
+  timeZone    String   @map("time_zone")
+  requestedAt DateTime @map("requested_at") @db.Timestamptz(3)
+  startup     Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([startupId, requestedAt])
+  @@map("cadence_changes")
+}
+
+/// Never deleted. A shield counts while the window it was used on is not kept after all.
+model ShieldUse {
+  startupId      String   @map("startup_id") @db.Uuid
+  /// Closing time of the missed window. See StreakSource in packages/core for why not its number.
+  windowClosedAt DateTime @map("window_closed_at") @db.Timestamptz(3)
+  usedAt         DateTime @map("used_at") @db.Timestamptz(3)
+  startup        Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@id([startupId, windowClosedAt])
+  @@map("shield_uses")
+}
+
+enum StreakWindowStatus {
+  open
+  kept
+  at_risk
+  shielded
+  missed
+}
+
+/// Worked out from posts, cadence_changes and shield_uses. Safe to delete and rebuild at any time.
+model StreakSummary {
+  startupId   String    @id @map("startup_id") @db.Uuid
+  current     Int       @default(0)
+  longest     Int       @default(0)
+  /// Of the running window, or the latest choice if there is none yet.
+  cadenceDays Int       @map("cadence_days")
+  atRisk      Boolean   @default(false) @map("at_risk")
+  shieldsUsed Int       @default(0) @map("shields_used")
+  /// First and last local day of the current streak.
+  firstDay    String?   @map("first_day") @db.VarChar(10)
+  lastDay     String?   @map("last_day") @db.VarChar(10)
+  /// Out of date from this moment on. A change to a source record sets it to the past.
+  staleAt     DateTime? @map("stale_at") @db.Timestamptz(3)
+  startup     Startup   @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([staleAt])
+  @@map("streaks")
+}
+
+/// Worked out, like StreakSummary.
+model StreakWindow {
+  startupId   String             @map("startup_id") @db.Uuid
+  index       Int
+  firstDay    String             @map("first_day") @db.VarChar(10)
+  lastDay     String             @map("last_day") @db.VarChar(10)
+  opensAt     DateTime           @map("opens_at") @db.Timestamptz(3)
+  closesAt    DateTime           @map("closes_at") @db.Timestamptz(3)
+  cadenceDays Int                @map("cadence_days")
+  timeZone    String             @map("time_zone")
+  status      StreakWindowStatus
+  points      Float
+  startup     Startup            @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@id([startupId, index])
+  @@index([status, closesAt])
+  @@map("streak_windows")
+}
+
+enum BadgeKind {
+  ironclad
+  founding_startup
+}
+
+model Badge {
+  startupId String    @map("startup_id") @db.Uuid
+  kind      BadgeKind
+  earnedAt  DateTime  @map("earned_at") @db.Timestamptz(3)
+  startup   Startup   @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@id([startupId, kind])
+  @@map("badges")
+}
+
+/// One row for each reminder, so that no reminder is ever sent twice.
+model StreakReminder {
+  startupId   String   @map("startup_id") @db.Uuid
+  closesAt    DateTime @map("closes_at") @db.Timestamptz(3)
+  hoursBefore Int      @map("hours_before")
+  createdAt   DateTime @map("created_at") @db.Timestamptz(3)
+  startup     Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@id([startupId, closesAt, hoursBefore])
+  @@map("streak_reminders")
 }

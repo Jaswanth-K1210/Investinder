@@ -90,6 +90,20 @@ test('a video survives a lost connection, goes live once, and its copy does not 
   expect((await request.get(items[0].media.playbackUrl)).status()).toBe(200);
   expect((await request.get(items[0].media.thumbnailUrl)).status()).toBe(200);
 
+  // The first update started a weekly streak, and the number never stands alone.
+  const streak = page.getByLabel(/^Streak of 1, /).and(inFront(page));
+  await expect(streak).toHaveAccessibleName('Streak of 1, weekly');
+  await expect(streak).toContainText('weekly');
+  await button(page, 'Change how often you post').click();
+  await pick(page, 'radio', 'Daily');
+  await button(page, 'Save change').click();
+  await expect(text(page, /^Changes to daily on /)).toBeVisible();
+  await button(page, 'Change how often you post').click();
+  await expect(
+    text(page, /You can change this once every 30 days\. The next time is/),
+  ).toBeVisible();
+  await button(page, 'Back').click();
+
   await button(page, 'Edit words').click();
   await field(page, 'Caption').fill('Shipped the new rota');
   await button(page, 'Save').click();
@@ -107,6 +121,24 @@ test('a video survives a lost connection, goes live once, and its copy does not 
   await expect(text(page, 'Videos need at least 15 seconds.')).toBeVisible();
   await expect(button(page, 'Publish')).toBeDisabled();
 
+  // A missed window needs a day to pass, so here the answer is changed. The rules are tested in
+  // apps/api: this shows that the founder can find and use the shield.
+  const closedAt = '2026-12-01T18:30:00.000Z';
+  await page.route('**/me/streak', async (route) => {
+    const response = await route.fetch();
+    const atRiskWindow = { firstDay: '2026-12-01', lastDay: '2026-12-01', closedAt };
+    const json = { ...(await response.json()), atRiskWindow, shieldDeadline: closedAt };
+    await route.fulfill({ response, json });
+  });
+  await tab(page, 'Profile').click();
+  await button(page, 'Edit words').click();
+  await button(page, 'Save').click();
+  await expect(text(page, /This month’s shield keeps your streak/)).toBeVisible();
+  const shield = page.waitForRequest('**/me/streak/shield');
+  await button(page, 'Use shield').click();
+  expect((await shield).postDataJSON()).toEqual({ closedAt });
+  await expect(text(page, /The shield was not used/)).toBeVisible();
+
   // Our own processing failed: the founder reads why, and can try again. The server side of this
   // is tested in apps/api, so here only its answer is changed.
   await page.route('**/startups/clip-works/posts', async (route) => {
@@ -116,7 +148,6 @@ test('a video survives a lost connection, goes live once, and its copy does not 
     await route.fulfill({ response, json: body });
   });
   // Saving an edit makes the app read its updates again.
-  await tab(page, 'Profile').click();
   await button(page, 'Edit words').click();
   await button(page, 'Save').click();
   await expect(text(page, /We could not prepare this video. Your time is saved/)).toBeVisible();

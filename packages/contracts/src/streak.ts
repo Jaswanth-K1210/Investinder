@@ -41,16 +41,33 @@ export const streakPanelSchema = streakSummarySchema.extend({
   /** Oldest first, at most the latest 120. */
   windows: z.array(streakWindowSchema).max(120),
   cadenceChanges: z.array(
-    z.object({ day: localDaySchema, cadenceDays: cadenceDaysSchema, timeZone: z.string() }),
+    z.object({
+      /** The first day it applies to. Can be ahead. */
+      day: localDaySchema,
+      cadenceDays: cadenceDaysSchema,
+      timeZone: z.string(),
+      what: z.enum(['cadence', 'time_zone', 'both']),
+    }),
   ),
 });
 export type StreakPanel = z.infer<typeof streakPanelSchema>;
 
 /** Only the startup's own team sees this. */
 export const streakControlsSchema = z.object({
+  /** Whether a miss in the running window could be saved. A window at risk already holds the shield. */
   shieldAvailable: z.boolean(),
-  /** Set while a window is at risk and a shield can still save it. */
+  /** The missed window a shield can still save. */
+  atRiskWindow: z
+    .object({ firstDay: localDaySchema, lastDay: localDaySchema, closedAt: isoDateSchema })
+    .nullable(),
   shieldDeadline: isoDateSchema.nullable(),
+  /** Null when a change is possible now. */
   cadenceChangeAllowedAt: isoDateSchema.nullable(),
+  /** What was asked for last. It starts with the next window. */
+  chosen: z.object({ cadenceDays: cadenceDaysSchema, timeZone: z.string() }),
 });
 export type StreakControls = z.infer<typeof streakControlsSchema>;
+
+/** Names the window, so that sending it twice can never use a second shield. */
+export const useShieldSchema = z.strictObject({ closedAt: isoDateSchema });
+export type UseShield = z.input<typeof useShieldSchema>;

@@ -24,6 +24,8 @@ const stop = startBullWorker<Jobs>(redisUrl, QUEUE_NAME, createHandlers({ log, m
   onError: createJobErrorHandler({ log, media }),
 });
 await scheduleRepeating(queue);
+// Catch up at once with whatever happened while no worker was running.
+await queue.enqueue('streak.sweep', {}, { jobId: 'streak-sweep-start' });
 await queue.enqueue('heartbeat', { sentAt: new Date().toISOString() });
 logger.info('worker started');
 

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { OutboxList } from '@/components/outbox-list';
 import { PostActions } from '@/components/post-actions';
 import { StartupProfileView } from '@/components/startup-profile';
+import { StreakControls } from '@/components/streak-controls';
 import { Button, QueryView, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session';
 
@@ -27,7 +28,12 @@ export default function FounderProfile() {
         {(data) => (
           <StartupProfileView
             profile={data}
-            above={<OutboxList />}
+            above={
+              <>
+                <StreakControls />
+                <OutboxList />
+              </>
+            }
             postActions={(post) => <PostActions post={post} />}
           />
         )}

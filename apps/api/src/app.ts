@@ -14,6 +14,7 @@ import { meRoutes } from './routes/me';
 import { localStorageRoutes } from './routes/local-storage';
 import { postRoutes } from './routes/posts';
 import { startupRoutes } from './routes/startups';
+import { streakRoutes } from './routes/streak';
 import { createServices, type ServiceDeps } from './services';
 
 declare module 'fastify' {
@@ -127,6 +128,7 @@ export async function buildApp({
   startupRoutes(app, services);
   investorRoutes(app, services);
   postRoutes(app, services);
+  streakRoutes(app, services);
   if (localStorage) await app.register(localStorageRoutes(localStorage));
   return app;
 }

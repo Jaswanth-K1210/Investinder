@@ -31,6 +31,7 @@ export function startupRoutes(app: FastifyInstance, services: Services): void {
               ...input,
               slug: await freeSlug(tx, input.name),
               createdAt: now(),
+              streak: { create: { cadenceDays: input.cadenceDays } },
               members: { create: { userId: account.id, role: 'owner' } },
             },
           });
@@ -50,7 +51,7 @@ export function startupRoutes(app: FastifyInstance, services: Services): void {
           throw error;
         });
       reply.code(201);
-      return startupProfile(db, startup);
+      return startupProfile(db, startup, now());
     },
   );
 
@@ -69,7 +70,7 @@ export function startupRoutes(app: FastifyInstance, services: Services): void {
           ...(hidden === undefined ? {} : { status: hidden ? 'hidden' : 'active' }),
         },
       });
-      return startupProfile(db, startup);
+      return startupProfile(db, startup, now());
     },
   );
 
@@ -80,7 +81,7 @@ export function startupRoutes(app: FastifyInstance, services: Services): void {
       const startup = await db.startup.findUnique({ where: { slug: request.params.slug } });
       const own = startup !== null && request.actor?.startup?.id === startup.id;
       if (!startup || (startup.status !== 'active' && !own)) throw new HttpError(404, 'not_found');
-      return startupProfile(db, startup);
+      return startupProfile(db, startup, now());
     },
   );
 }

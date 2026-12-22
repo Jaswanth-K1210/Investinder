@@ -11,11 +11,13 @@ import {
 } from '@investinder/contracts';
 import {
   allFiles,
+  markStreak,
   originalPrefix,
   PART_SIZE,
   partBytes,
   partCount,
   processJobId,
+  refreshStreak,
   scheduleDeletion,
 } from '@investinder/server';
 import type { FastifyInstance } from 'fastify';
@@ -227,12 +229,14 @@ export function postRoutes(app: FastifyInstance, services: Services): void {
           where: { id: post.id },
           data: { status: 'removed', deletedAt: now(), caption: '', tags: [] },
         });
+        await markStreak(tx, post.startupId);
         await tx.mediaAsset.updateMany({
           where: { postId: post.id },
           data: { playbackKey: null, thumbnailKey: null, originalKey: null },
         });
       });
       await queue.enqueue('media.delete', {});
+      await refreshStreak(services, post.startupId);
       return reply.code(204).send();
     },
   );

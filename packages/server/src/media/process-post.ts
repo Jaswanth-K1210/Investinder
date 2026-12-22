@@ -3,20 +3,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PostFailure } from '@investinder/contracts';
 import { durationProblem, HASH_BYTES, isDuplicate, postPoints } from '@investinder/core';
-import type { Db, Prisma } from '@investinder/db';
+import type { Prisma } from '@investinder/db';
 import type { Jobs } from '../jobs';
-import type { JobQueue } from '../queue/types';
 import type { Storage } from '../storage/types';
+import { lockStartup, markStreak, refreshStreak, type StreakDeps } from '../streaks';
 import { inspect, writePicture } from './ffmpeg';
 import type { Transcoder } from './transcoder';
 
-export interface MediaDeps {
-  db: Db;
+export interface MediaDeps extends StreakDeps {
   storage: Storage;
   transcoder: Transcoder;
-  queue: JobQueue<Jobs>;
-  now: () => Date;
-  /** After a post goes live. Later phases rebuild the streak and tell followers here. */
+  /** After a post goes live and its streak is up to date. Later phases tell followers here. */
   onPublished?: (post: { id: string; startupId: string }) => Promise<void>;
 }
 
@@ -58,10 +55,6 @@ const splitHashes = (bytes: Uint8Array): Uint8Array[] =>
   Array.from({ length: bytes.length / HASH_BYTES }, (_, i) =>
     bytes.subarray(i * HASH_BYTES, (i + 1) * HASH_BYTES),
   );
-
-/** One change to a startup's posts at a time, so two copies cannot both pass as the first. */
-export const lockStartup = (tx: Prisma.TransactionClient, startupId: string) =>
-  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${startupId}, 0))`;
 
 /** Safe to run twice, and to run again after a crash: each step first looks at what is done. */
 export async function processPost(deps: MediaDeps, postId: string): Promise<void> {
@@ -167,6 +160,7 @@ async function finishedAlready({ db, transcoder }: MediaDeps, postId: string): P
 
 async function publish(deps: MediaDeps, postId: string, startupId: string): Promise<void> {
   const live = await deps.db.$transaction(async (tx) => {
+    // Two copies cannot both pass as the first.
     await lockStartup(tx, startupId);
     const post = await tx.post.findUnique({ where: { id: postId }, include: { media: true } });
     if (post?.status !== 'processing') {
@@ -213,10 +207,13 @@ async function publish(deps: MediaDeps, postId: string, startupId: string): Prom
       });
     // The original is no longer needed, and may show more than the founder meant to publish.
     await scheduleDeletion(tx, [originalPrefix(postId)]);
+    await markStreak(tx, startupId);
     return true;
   });
   await deps.queue.enqueue('media.delete', {});
-  if (live) await deps.onPublished?.({ id: postId, startupId });
+  if (!live) return;
+  await refreshStreak(deps, startupId);
+  await deps.onPublished?.({ id: postId, startupId });
 }
 
 async function reject(deps: MediaDeps, postId: string, failure: PostFailure): Promise<void> {

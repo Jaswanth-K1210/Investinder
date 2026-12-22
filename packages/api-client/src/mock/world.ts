@@ -13,6 +13,7 @@ import {
   type Message,
   type Page,
   type Post,
+  type StreakControls,
   type Reel,
   type Relationship,
   type StartupProfile,
@@ -112,6 +113,24 @@ export function createMockWorld({
   const messages: StoredMessage[] = [];
   const meetings: StoredMeeting[] = [];
   let shieldAvailable = true;
+  let cadenceChangedAt: Date | null = null;
+  const streakControls = (): StreakControls => {
+    const { panel } = founderStartup;
+    const missed = panel.windows.find((window) => window.status === 'at_risk');
+    const latest = panel.cadenceChanges.at(-1) ?? panel;
+    const allowedAt = cadenceChangedAt && new Date(cadenceChangedAt.getTime() + 30 * 86_400_000);
+    return {
+      shieldAvailable,
+      atRiskWindow: missed
+        ? { firstDay: missed.firstDay, lastDay: missed.lastDay, closedAt: missed.closesAt }
+        : null,
+      shieldDeadline: missed
+        ? new Date(Date.parse(missed.closesAt) + 86_400_000).toISOString()
+        : null,
+      cadenceChangeAllowedAt: allowedAt && allowedAt > now() ? allowedAt.toISOString() : null,
+      chosen: { cadenceDays: latest.cadenceDays, timeZone: latest.timeZone },
+    };
+  };
   let offline = false;
   let sequence = 0;
   const nextId = (): string => mockId(9, (sequence += 1));
@@ -685,13 +704,35 @@ export function createMockWorld({
       streak: {
         controls: async () => {
           only('startup');
-          return { shieldAvailable, shieldDeadline: null, cadenceChangeAllowedAt: null };
+          return streakControls();
         },
-        useShield: async () => {
+        useShield: async (closedAt) => {
           only('startup');
-          if (!founderStartup.panel.atRisk) throw new ApiError('conflict', 'nothing_at_risk');
+          const { panel } = founderStartup;
+          const missed = panel.windows.find(
+            (window) => window.status === 'at_risk' && window.closesAt === closedAt,
+          );
+          if (!missed) throw new ApiError('conflict', 'nothing_at_risk');
+          missed.status = 'shielded';
+          panel.atRisk = false;
+          panel.shieldsUsed += 1;
           shieldAvailable = false;
-          return { shieldAvailable, shieldDeadline: null, cadenceChangeAllowedAt: null };
+          return streakControls();
+        },
+        changeCadence: async ({ cadenceDays, timeZone }) => {
+          only('startup');
+          const { panel } = founderStartup;
+          const { chosen, cadenceChangeAllowedAt } = streakControls();
+          if (cadenceChangeAllowedAt)
+            throw new ApiError('conflict', 'too_soon', cadenceChangeAllowedAt);
+          const zone = chosen.timeZone !== timeZone;
+          const pace = chosen.cadenceDays !== cadenceDays;
+          if (!zone && !pace) throw new ApiError('conflict', 'no_change');
+          const day = (panel.openWindow?.closesAt ?? now().toISOString()).slice(0, 10);
+          const what = zone && pace ? 'both' : zone ? 'time_zone' : 'cadence';
+          panel.cadenceChanges.push({ day, cadenceDays, timeZone, what });
+          cadenceChangedAt = now();
+          return streakControls();
         },
       },
       analytics: {

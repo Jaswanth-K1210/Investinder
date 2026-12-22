@@ -1,5 +1,12 @@
 import type { StreakPanel, StreakSummary, WindowStatus } from '@investinder/contracts';
-import { cadenceLabel, plural, shieldText, streakSpoken, streakText } from '@investinder/core';
+import {
+  cadenceChangeText,
+  cadenceLabel,
+  plural,
+  shieldText,
+  streakSpoken,
+  streakText,
+} from '@investinder/core';
 import { color, space, type } from '@investinder/tokens';
 import { StyleSheet, View } from 'react-native';
 import { T } from './ui';
@@ -75,7 +82,7 @@ export function StreakPanelView({ panel }: { panel: StreakPanel }) {
       ))}
       {panel.cadenceChanges.map((change) => (
         <T key={change.day} variant="caption" tone="secondary">
-          Changed to {cadenceLabel(change.cadenceDays)} on {change.day}
+          {cadenceChangeText(change, new Date().toISOString().slice(0, 10))}
         </T>
       ))}
     </View>
