@@ -1,0 +1,363 @@
+# Progress
+
+This file is the memory of the build. A new session should be able to continue from it alone.
+Read CLAUDE.md first, then this file, then the current phase in implementation-plan.md.
+
+## Now
+
+- **Current phase:** 0
+- **Next action:** set up the monorepo
+- **CI visibility:** see "Environment"
+
+## Environment
+
+- Windows 11, 7.4 GB RAM, Node 22.24.0, pnpm 10.32.1, FFmpeg 8.0.1. No Docker until approved (CLAUDE.md, Docker rule).
+- GitHub CLI is at `C:\Program Files\GitHub CLI\gh.exe` and is not on PATH in older shells.
+- Remote: `origin` on GitHub, branch `main`.
+
+## Status words
+
+PASSED (with the command that proved it), TESTED WITH FAKE, PENDING DOCKER, NEEDS HUMAN, TODO.
+
+## Phases
+
+| Phase | State |
+|---|---|
+| Phase 0: Foundations | TODO |
+| Phase 1: Clickable prototype on mock data | TODO |
+| Phase 2: Backend core, accounts and profiles | TODO |
+| Phase 3: Posts and video | TODO |
+| Phase 4: Streak engine | TODO |
+| Phase 5: Discover, follow, pass and interest | TODO |
+| Phase 6: Matches, chat, meetings and notifications | TODO |
+| Phase 7: Trust, safety, admin and privacy | TODO |
+| Phase 8: Metrics cards | TODO |
+| Phase 9: Web app, public pages and startup analytics | TODO |
+| Phase 10: Launch hardening | TODO |
+| Phase 11: Viewer tiers and billing | TODO |
+
+Gates A to D are for the founders and stay open: see implementation-plan.md.
+
+---
+
+## Phase 0: Foundations
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Monorepo with the layout above.
+- [ ] 2. Expo app on the current **stable** SDK, with Expo Router. Next.js 16 app. Fastify app with `GET /health`. Worker that runs one sample job. Check versions in the official docs, then pin them.
+- [ ] 3. Docker Compose for PostgreSQL, Redis and an S3-compatible store.
+- [ ] 4. `packages/tokens` from plan.md section 8.
+- [ ] 5. `CLAUDE.md` with the standing rules, `.env.example`, and a README with setup steps.
+- [ ] 6. GitHub Actions running lint, type checks and tests on every pull request.
+- [ ] 7. Secret scanning in CI.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| A fresh clone runs using only the README. | TODO | |
+| The mobile app opens on a phone and shows the API health status. | TODO | |
+| CI passes, and fails when a type error is introduced. | TODO | |
+
+---
+
+## Phase 1: Clickable prototype on mock data
+
+**Plan:** not written yet
+
+**Steps**
+
+*1A: mock layer*
+
+- [ ] 1. Zod contracts for startups, posts, streaks, investors, interests, matches and messages.
+- [ ] 2. An `api-client` interface with a mock version. Screens call only this interface, so Phase 2 onward swaps in the real one without rewriting screens.
+- [ ] 3. Fictional seed data: 12 startups, 60 posts, 4 investors, with varied streaks including broken, shielded, brand new and Ironclad. Use invented names and licence-free or self-recorded clips.
+
+*1B: investor flow*
+
+- [ ] 4. Discover: full-screen vertical feed with preloading of the next 2 reels; swipe up, right and left; buttons for each action; 5 second Undo.
+- [ ] 5. Following, Matches with cooldown progress bars, chat, Profile.
+
+*1C: startup flow*
+
+- [ ] 6. Profile with streak panel: large number, cadence, heatmap, shields used, longest streak.
+- [ ] 7. Post sheet for all four formats. Mock publishing is enough.
+- [ ] 8. Matches with interest cards, accept and decline. Basic Analytics.
+- [ ] 9. A hidden switch between investor and startup views, for demos.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| Both flows can be completed end to end on a real iPhone and a real Android phone. | TODO | |
+| The feed scrolls smoothly on an iPhone 13 class device in a release build. | TODO | |
+| Swipe right leads to interest, acceptance, then chat, across the demo switch. | TODO | |
+| Swipe left starts a cooldown that appears in Matches. | TODO | |
+| The app works with VoiceOver, and without using gestures. | TODO | |
+| The disclaimer is on every startup profile, and no banned words appear. | TODO | |
+
+---
+
+## Phase 2: Backend core, accounts and profiles
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Prisma schema for users, identities, startups, members, investor profiles, past investments and audit log. Later tables arrive with their phases.
+- [ ] 2. Sign-in with Google, LinkedIn, Apple and email code. Access tokens last 15 minutes. Refresh tokens rotate, are stored hashed, and reuse signs out that session family. Mobile keeps tokens in secure storage.
+- [ ] 3. Role choice, 18+ check, consent notice with stored version and time.
+- [ ] 4. Startup profile create and edit, with time zone and starting cadence. Investor profile with thesis and past investments.
+- [ ] 5. One permission layer used by all routes.
+- [ ] 6. Rate limits, stricter on sign-in.
+- [ ] 7. The real `api-client`, replacing mocks for accounts and profiles.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| All four sign-in methods work on a phone. | TODO | |
+| A reused refresh token is rejected and ends the session. | TODO | |
+| One startup cannot edit another's profile, proven by a test. | TODO | |
+| A guest can read a public startup profile and nothing private. | TODO | |
+| `DELETE /me` removes personal data and works from the app. | TODO | |
+
+---
+
+## Phase 3: Posts and video
+
+**Plan:** not written yet
+
+**Steps**
+
+*3A: upload and processing*
+
+- [ ] 1. Post and media tables. States: `draft`, `uploading`, `processing`, `published`, `failed`, `removed`.
+- [ ] 2. Direct upload to private storage using signed URLs. Resumable, with size and type limits.
+- [ ] 3. Worker checks the real duration and file type, creates thumbnails, starts transcoding to HLS, and stores frame hashes.
+- [ ] 4. Record `published_at` from the server when the upload is complete and publish is tapped, not when processing ends.
+- [ ] 5. Playback through CloudFront, with originals never public.
+
+*3B: posting experience*
+
+- [ ] 6. Record or pick a vertical video; pick a screen recording; write text + photo.
+- [ ] 7. Tags, caption, preview, the secrets reminder for screen recordings, and the "will not count" notice under 30 seconds.
+- [ ] 8. Background upload with progress, retry, and recovery after the app is closed.
+- [ ] 9. Profile timeline, caption editing with "Edited", and delete.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| A 90 second video from an iPhone and an Android phone uploads on 4G and plays. | TODO | |
+| Losing the connection halfway resumes without creating a second post. | TODO | |
+| A renamed non-video file, a 10 second video and a 2 minute video are rejected by the server. | TODO | |
+| A duplicate clip is detected in tests, including after re-encoding. | TODO | |
+| Failed processing shows the founder a clear message and a retry. | TODO | |
+
+---
+
+## Phase 4: Streak engine
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. In `packages/core`, pure functions that take posts, cadence changes, shield uses, time zone and `now`, and return windows, current streak, longest streak, shield status and badges.
+- [ ] 2. Tables for cadence changes, windows, shield uses and badges.
+- [ ] 3. Delayed jobs at window close and at the end of the 24 hour shield period, plus an hourly sweep that catches anything missed.
+- [ ] 4. A rebuild command that recalculates any startup's streak from source records.
+- [ ] 5. Shield use, cadence change with its 30 day limit, and the real streak panel.
+- [ ] 6. Reminder events at 24 hours and 3 hours. Delivery comes in Phase 6.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| Every case above passes. | TODO | |
+| Randomised tests show that rebuild always equals the live result. | TODO | |
+| Stopping the worker across a deadline and restarting it gives correct streaks. | TODO | |
+| The app always shows cadence beside the number. | TODO | |
+
+---
+
+## Phase 5: Discover, follow, pass and interest
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Tables for follows, passes, interests and view events.
+- [ ] 2. Cooldown and interest rules in `packages/core`, using the exact durations in plan.md.
+- [ ] 3. Feed endpoint with cursor paging: filter out excluded startups, score, apply the new startup slots and the 10 reel gap. Weights live in configuration.
+- [ ] 4. "Since you last saw them" summary for returning startups.
+- [ ] 5. Express interest, withdraw, accept, decline and expiry. Only verified investors can express interest.
+- [ ] 6. The 5 second Undo: the client waits before sending, and sends at once if the app goes to the background.
+- [ ] 7. Watch events sent in batches.
+- [ ] 8. Connect Discover, Following, and the cooldown list to real data.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| Four passes give 14, 21, 30 and 60 days, tested with a controlled clock. | TODO | |
+| A startup with no new post stays hidden after its cooldown. | TODO | |
+| A passed startup still appears in Following if followed. | TODO | |
+| Two simultaneous right swipes create one interest. | TODO | |
+| An unverified investor is refused by the server, not only by the interface. | TODO | |
+| No startup-facing response reveals who passed. | TODO | |
+| The feed endpoint meets the 300 ms target with 1,000 startups and 20,000 posts seeded. | TODO | |
+
+---
+
+## Phase 6: Matches, chat, meetings and notifications
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Match created in the same transaction as acceptance.
+- [ ] 2. Chat over Socket.io with the Redis adapter. Messages are saved first, then sent live. Each has a client-made id, so retries never duplicate.
+- [ ] 3. Read receipts, history paging, and catch-up after reconnecting.
+- [ ] 4. Unmatch, which closes the chat for both.
+- [ ] 5. Meetings: propose up to 3 slots, choose one, paste a link, send a calendar file to both.
+- [ ] 6. Push and in-app notifications: interest received, accepted, new message, meeting updates, streak reminders, shield available. Preferences for each type, and quiet hours.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| Two phones can chat, including after one goes offline and returns. | TODO | |
+| Someone outside the match cannot read or join the chat, proven by a test. | TODO | |
+| Meeting times are correct for people in different time zones. | TODO | |
+| Tapping a notification opens the right screen, even from a closed app. | TODO | |
+| A reminder is not sent when the window has already been kept. | TODO | |
+
+---
+
+## Phase 7: Trust, safety, admin and privacy
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Report for posts, profiles and messages. Block, which hides both sides everywhere.
+- [ ] 2. Automatic checks on text, plus flags for wording that solicits investment. Flagged posts go to a review queue.
+- [ ] 3. Admin console in `apps/web`: investor verification, report queue, post removal and restore, user suspension, streak viewer with rebuild. Admins must use two-factor sign-in, and every action is logged.
+- [ ] 4. Appeals for removed posts and duplicate flags.
+- [ ] 5. Privacy: data export, deletion across database and storage, retention jobs, consent records.
+- [ ] 6. Terms, privacy policy, community rules and contact page. Use the lawyer's text, or mark clearly as draft.
+- [ ] 7. Error tracking, uptime checks, and alerts for failed streak and video jobs. No personal data in logs.
+- [ ] 8. Staging and production environments, automated database backups, and one tested restore.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| A reported post can be removed in the admin console, and the streak recalculates. | TODO | |
+| A blocked user disappears from feed, profile, matches and chat. | TODO | |
+| Deleting an account removes its videos from storage. | TODO | |
+| A normal user gets refused on every admin route. | TODO | |
+| A backup has actually been restored to a separate database. | TODO | |
+
+---
+
+## Phase 8: Metrics cards
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. One provider interface: connect, refresh, fetch metrics, disconnect.
+- [ ] 2. Start with GitHub and whichever payment tool the cohort uses most. Then the other payment tool, Google Analytics, Notion and custom JSON.
+- [ ] 3. Tokens encrypted with a managed key, read-only scopes, revoked on disconnect.
+- [ ] 4. Card drafts the founder reviews, chooses metrics for, and publishes.
+- [ ] 5. Server signature over source, period, values and fetch time. Public check page.
+- [ ] 6. Trust labels exactly as in plan.md section 4.
+- [ ] 7. Custom JSON: HTTPS only, block private and internal addresses including after redirects, strict size and time limits.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| A card from a sandbox account shows the correct figures, currency and period. | TODO | |
+| Changing one stored value makes the check page report a mismatch. | TODO | |
+| An identical second card earns no points. | TODO | |
+| A custom endpoint pointing to an internal address is refused. | TODO | |
+| Notion and custom cards cannot receive the Verified label. | TODO | |
+| No token appears in logs, responses or error reports. | TODO | |
+
+---
+
+## Phase 9: Web app, public pages and startup analytics
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Public startup and post pages, fast and indexable, with share previews and the disclaimer. Links open the app when installed.
+- [ ] 2. Investor web app: feed with keyboard controls, following, matches and chat.
+- [ ] 3. Startup analytics in the app: views, completion, follows, funnel from view to match, top reels. Built from daily summaries, not raw events.
+- [ ] 4. Invite links for the referral beta.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| A shared profile link shows a good preview in WhatsApp and LinkedIn. | TODO | |
+| A removed or private profile is not reachable or indexable. | TODO | |
+| Analytics totals match a manual count on seeded data. | TODO | |
+| Startups see pass totals only, never identities. | TODO | |
+| Main web flows work with a keyboard alone. | TODO | |
+
+---
+
+## Phase 10: Launch hardening
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Security review: permissions, uploads, sessions, rate limits, dependencies. Get a person outside the project to test it too.
+- [ ] 2. Load test the feed, chat and publishing at 10 times beta traffic.
+- [ ] 3. Measure every quality target in plan.md section 11 and fix what misses.
+- [ ] 4. Zoom link creation, with pasted links as a fallback.
+- [ ] 5. Accessibility pass on real devices.
+- [ ] 6. Store listings, privacy labels, screenshots, age rating, and a demo account for reviewers.
+- [ ] 7. Runbooks: streak incident, video backlog, data breach, abusive user.
+- [ ] 8. Feature switches for registration, posting and interest.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| No open critical or high security issue. | TODO | |
+| All quality targets measured, with results saved in `docs/`. | TODO | |
+| Both stores have approved the release build. | TODO | |
+| A practice streak incident has been run using the runbook. | TODO | |
+
+---
+
+## Phase 11: Viewer tiers and billing
+
+**Plan:** not written yet
+
+**Steps**
+
+- [ ] 1. Daily sector summaries, hiding any group smaller than 5 startups.
+- [ ] 2. Observer: sector dashboard, filters, saved lists. Analyst: trends, comparisons, CSV export. Scout: Scout Signal.
+- [ ] 3. Web checkout, plan changes, cancellation, failed payments, invoices.
+- [ ] 4. Access decided on the server from verified payment webhooks.
+- [ ] 5. No mention of paid tiers in the mobile app.
+
+**Done when**
+
+| Check | Result | Proof |
+|---|---|---|
+| Subscribe, upgrade, cancel, failed payment and refund all work in the provider's test mode. | TODO | |
+| A repeated or out-of-order webhook does not give wrong access. | TODO | |
+| Exports contain no private metrics, chats, interests or passes. | TODO | |
+| A Scout Signal cannot open a chat. | TODO | |

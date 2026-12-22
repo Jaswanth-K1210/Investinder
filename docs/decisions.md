@@ -1,0 +1,109 @@
+# Decisions
+
+What the founders decided, and what was chosen during the build where plan.md was silent.
+plan.md stays the source of truth: any decision here that changes a rule is also in plan.md.
+
+- **Founder**: answered on 23 December 2026 before the build started.
+- **Build**: chosen during the build as the safest option that fits plan.md. Review these.
+
+## 1. Founder answers, 23 December 2026
+
+### Proposed decisions (plan.md section 14)
+
+D5 to D21 are all confirmed. Clarifications:
+
+| Q | Decision |
+|---|---|
+| 4 | Ironclad survives later streak breaks. It is withdrawn if moderation invalidates the streak that earned it, and returns if an appeal succeeds |
+| 8 | Razorpay confirmed. Build both Stripe and Razorpay as metrics sources |
+| 14 | The Founding Startup badge is granted by an admin |
+| 15 | "Less than 30 days old" counts from the first published post |
+| 17 | Billing is built in test mode and switched off by default |
+| 18 | Section 12 thresholds confirmed. Gates A to D stay unticked: only real people can pass them |
+
+### Rules that were unclear
+
+| Q | Decision |
+|---|---|
+| 19 | A shield belongs to the month of the window's last local day. A window for 31 January uses January's shield although it closes at 00:00 on 1 February |
+| 20 | After a miss, windows continue on the same schedule. At risk applies only when there is a streak of 1 or more to save. While at risk the old number stays visible. If the shield is not used but the new window is already kept, the streak becomes 1 |
+| 21 | If a duplicate is flagged after its window closed, points are removed and the founder has 24 hours from the flag to use an available shield. Moderation removals go straight to missed |
+| 22 | Cadence and time zone changes share one 30 day limit, counted from the request. The first window after a time zone change may run up to 24 hours longer, never shorter |
+| 23 | Daily cadence gets only the 3 hour reminder. Quiet hours default to 22:00 to 08:00 local |
+| 24 | The server measures duration, with 0.25 seconds of tolerance at each limit |
+| 25 | Startup stages: Idea, Prototype, Launched, Growing. No funding rounds |
+| 26 | The exact disclaimer and the legal pages are exempt from the banned word check. All other copy is checked automatically |
+| 27 | A post flagged for soliciting investment is hidden from Discover until reviewed, stays on the profile, and keeps its points unless removed |
+| 28 | "Card" is only a name. Metrics and interest cards use hairlines and whitespace, or fill the screen in the feed |
+| 29 | All four formats appear in Discover, full screen. For photos and metrics cards, 3 seconds on screen counts as completed |
+| 30 | Unverified investors can use Discover, follow and pass, but not express interest |
+| 31 | After a decline or unmatch, the startup is hidden from Discover and interest is blocked for 60 days. After withdrawal or expiry the investor can try again at once |
+| 32 | Startups see "fewer than 5" passes until the total reaches 5 |
+| 33 | Members can post, use a shield, answer interest and chat. Only the owner changes cadence, time zone, team and integrations, or deletes the startup |
+| 34 | Guests can open public profiles and posts on mobile and web. Viewer accounts are web only, with a waitlist until billing is on |
+| 35 | An owner can hide the startup. It leaves public pages and the feed, existing matches continue, and the streak keeps running |
+| 36 | Ask for the birth date, store only the result and the time of the check |
+| 37 | Account deletion removes personal data, media and the user's messages at once. Backups expire in 30 days. If the owner leaves, the startup is deleted unless ownership was transferred first. Safety and audit records stay 1 year without names |
+| 38 | Raw view events are kept 90 days, then daily totals only |
+| 39 | CLAUDE.md says: choose the safest option and log it here, instead of stop and ask |
+| 40 | Staging and production infrastructure code is written and validated but never applied. Backup and restore are tested locally |
+| 41 | Scout Signals: 10 a month per Scout, and one per startup every 30 days |
+| 42 | Sign-up is India only, set in configuration. In production, registration and the investor feed start switched off |
+
+### Accounts
+
+None are ready (43 to 51). Real integrations are built behind interfaces and tested with fakes.
+See needs-human.md. App ID `com.kriaa.investinder`, operator Kriaa Systems, placeholder domain
+and support email. No lawyer has reviewed plan.md section 9, so legal pages are marked DRAFT.
+
+### Machine and process
+
+| Q | Decision |
+|---|---|
+| 53 | Push to main after each phase. Never force push. A short-lived CI test branch with a deliberate type error is allowed; delete it afterwards. The founder runs `gh auth login` |
+| 54 | No Docker for now. See the Docker rule |
+| 55 | The founder closes apps and turns off sleep. See the low RAM rules |
+| 56 | No Android phone connected. App flows run in a browser build, Maestro flows are written, real phone checks are NEEDS HUMAN |
+| 57 | Do not install the Android SDK or JDK or run Gradle on this PC. The Android build is proved in GitHub Actions |
+| 58 | No iPhone or Mac. No uploads to Expo's cloud builder. iOS checks are NEEDS HUMAN |
+| 59 | npm packages and the Playwright browser are allowed. No Docker images until Docker is approved. Later images come from Docker Hub, never quay.io |
+| 60 | Demo videos are generated with the installed FFmpeg |
+
+### Docker rule (overrides Step 3 of the brief and implementation-plan.md)
+
+- Do not start, install, configure or pull anything with Docker until Phases 0 to 5 are complete.
+- Write the Docker Compose file in Phase 0, but do not run it.
+- Until then, test locally with light replacements: PGlite or similar for PostgreSQL, an in-memory
+  queue behind the same interface as BullMQ, and a local folder behind the storage interface.
+- From Phase 2, run the real PostgreSQL and Redis integration tests in GitHub Actions service
+  containers. If the CI results cannot be seen, say so and do not claim they passed.
+- Anything light replacements cannot prove (concurrency, BullMQ timing, worker restarts, feed load
+  test) goes in docker-pending.md. If CI has not proved it either, mark it PENDING DOCKER, not
+  PASSED. Pending items do not stop the next phase.
+- After Phase 5, STOP and ask exactly: "Half the build is done. Can I start Docker now? OK / Not now".
+  Include expected RAM use, free disk space and the pending checks. This is the only question
+  allowed during the build.
+- Start Docker only if the founder clearly says OK. Silence, an older message, or the message that
+  set this rule is not approval.
+- If OK: first tell the founder how to move Docker's disk image to D:. Then run only the containers
+  needed, with memory limits, clear docker-pending.md, fix failures, and stop the containers after
+  every test run.
+- If Not now: continue Phases 6 to 11 the same way, and ask once more after Phase 11.
+
+### Low RAM rules
+
+- One heavy task at a time: never tests, builds and dev servers together.
+- Limit Turborepo to 1 task and Vitest to 1 or 2 workers.
+- Stop every dev server and browser started here as soon as it is finished with.
+- No emulators and no parallel subagents.
+- If free RAM is below 1 GB, stop our own processes before continuing. Never close the founder's apps.
+
+### Overrides of implementation-plan.md
+
+"Show me your plan first", "stop and ask" and the wait at Gates A to D do not apply to this build.
+All phases run in order in one go, except for the Docker question after Phase 5.
+
+## 2. Build decisions
+
+| ID | Phase | Decision | Why |
+|---|---|---|---|
