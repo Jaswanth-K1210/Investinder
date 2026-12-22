@@ -5,8 +5,8 @@ Read CLAUDE.md first, then this file, then the current phase in implementation-p
 
 ## Now
 
-- **Current phase:** 4
-- **Next action:** finish the streak engine on branch `phase-4-streaks`
+- **Current phase:** 5
+- **Next action:** finish Discover, follow, pass and interest on branch `phase-5-discover`. After Phase 5, STOP and ask the Docker question in CLAUDE.md
 - **CI visibility:** yes, through `gh run list` and `gh run view`
 
 ## Environment
@@ -27,7 +27,7 @@ PASSED (with the command that proved it), TESTED WITH FAKE, PENDING DOCKER, NEED
 | Phase 1: Clickable prototype on mock data | DONE. Real phone checks are NEEDS HUMAN |
 | Phase 2: Backend core, accounts and profiles | DONE. Real sign-in accounts are NEEDS HUMAN |
 | Phase 3: Posts and video | DONE. Real phones on 4G and real AWS are NEEDS HUMAN |
-| Phase 4: Streak engine | TODO |
+| Phase 4: Streak engine | DONE |
 | Phase 5: Discover, follow, pass and interest | TODO |
 | Phase 6: Matches, chat, meetings and notifications | TODO |
 | Phase 7: Trust, safety, admin and privacy | TODO |
@@ -178,25 +178,29 @@ but tested with fakes only. The app keeps an upload queue on disk that survives 
 
 ## Phase 4: Streak engine
 
-**Plan:** not written yet
+**Plan:** Tests first. One pure function in `packages/core/src/streak` works out the whole streak from source
+records and `now`, and says when its answer can next change. A second counter in the tests, written the
+other way round, checks it on random histories. Tables for windows, totals and badges only store its
+result. Jobs run at the next moment of change, and a sweep every 5 minutes repairs whatever was missed.
+Profiles always use the function directly, so a late worker can never show a wrong streak.
 
 **Steps**
 
-- [ ] 1. In `packages/core`, pure functions that take posts, cadence changes, shield uses, time zone and `now`, and return windows, current streak, longest streak, shield status and badges.
-- [ ] 2. Tables for cadence changes, windows, shield uses and badges.
-- [ ] 3. Delayed jobs at window close and at the end of the 24 hour shield period, plus an hourly sweep that catches anything missed.
-- [ ] 4. A rebuild command that recalculates any startup's streak from source records.
-- [ ] 5. Shield use, cadence change with its 30 day limit, and the real streak panel.
-- [ ] 6. Reminder events at 24 hours and 3 hours. Delivery comes in Phase 6.
+- [x] 1. In `packages/core`, pure functions that take posts, cadence changes, shield uses, time zone and `now`, and return windows, current streak, longest streak, shield status and badges.
+- [x] 2. Tables for cadence changes, windows, shield uses and badges.
+- [x] 3. Delayed jobs at window close and at the end of the 24 hour shield period, plus an hourly sweep that catches anything missed.
+- [x] 4. A rebuild command that recalculates any startup's streak from source records.
+- [x] 5. Shield use, cadence change with its 30 day limit, and the real streak panel.
+- [x] 6. Reminder events at 24 hours and 3 hours. Delivery comes in Phase 6.
 
 **Done when**
 
 | Check | Result | Proof |
 |---|---|---|
-| Every case above passes. | TODO | |
-| Randomised tests show that rebuild always equals the live result. | TODO | |
-| Stopping the worker across a deadline and restarting it gives correct streaks. | TODO | |
-| The app always shows cadence beside the number. | TODO | |
+| Every case above passes. | PASSED | `packages/core/src/streak/engine.test.ts`, one test for each case, and through the API in `apps/api/src/routes/streak.test.ts`, PGlite and real PostgreSQL, CI run 51180814049 |
+| Randomised tests show that rebuild always equals the live result. | PASSED | `packages/core/src/streak/random.test.ts` (300 histories against a second counter), and `streak.test.ts` "a rebuild from nothing always equals what was kept up to date live", CI run 51180814049 |
+| Stopping the worker across a deadline and restarting it gives correct streaks. | PASSED | Real Redis and PostgreSQL: `apps/worker/src/streaks.integration.test.ts`. Lost jobs: `streak.test.ts` "is right after the worker was stopped across a deadline and its jobs were lost". CI run 51180814049 |
+| The app always shows cadence beside the number. | PASSED | The number cannot be sent without its cadence (`streakSummarySchema`). On screen: `e2e/prototype.spec.ts` "every startup profile has the disclaimer and a cadence beside the streak" and `e2e/live-posts.spec.ts`, CI run 51180814049 |
 
 ---
 
