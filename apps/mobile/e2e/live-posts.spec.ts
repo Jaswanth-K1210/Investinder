@@ -92,7 +92,7 @@ test('a video survives a lost connection, goes live once, and its copy does not 
 
   // The first update started a weekly streak, and the number never stands alone.
   const streak = page.getByLabel(/^Streak of 1, /).and(inFront(page));
-  await expect(streak).toHaveAccessibleName('Streak of 1, weekly');
+  await expect(streak).toHaveAttribute('aria-label', 'Streak of 1, weekly');
   await expect(streak).toContainText('weekly');
   await button(page, 'Change how often you post').click();
   await pick(page, 'radio', 'Daily');
@@ -102,7 +102,7 @@ test('a video survives a lost connection, goes live once, and its copy does not 
   await expect(
     text(page, /You can change this once every 30 days\. The next time is/),
   ).toBeVisible();
-  await button(page, 'Back').click();
+  await button(page, 'Close').click();
 
   await button(page, 'Edit words').click();
   await field(page, 'Caption').fill('Shipped the new rota');

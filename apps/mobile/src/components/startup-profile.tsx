@@ -7,8 +7,8 @@ import {
 } from '@investinder/contracts';
 import { plural } from '@investinder/core';
 import { space } from '@investinder/tokens';
-import { useInfiniteQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSession } from '@/lib/session';
 import { PostRow } from './post';
@@ -39,6 +39,14 @@ export function StartupProfileView({
       state.data?.pages[0]?.items.some((post) => post.status === 'processing') ? 4_000 : false,
   });
   const items = posts.data?.pages.flatMap((page) => page.items) ?? [];
+  const queries = useQueryClient();
+  const processing = items.filter((post) => post.status === 'processing').length;
+  const before = useRef(processing);
+  useEffect(() => {
+    // An update just went live, so the streak above the list has changed too.
+    if (processing < before.current) void queries.invalidateQueries({ queryKey: [persona] });
+    before.current = processing;
+  }, [processing, persona, queries]);
   return (
     <FlatList
       data={items}
