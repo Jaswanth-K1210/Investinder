@@ -62,7 +62,7 @@ export function startBullWorker<Jobs extends JobMap>(
   worker.on('failed', (job, error) => {
     if (!job) return;
     const final = job.attemptsMade >= (job.opts.attempts ?? 1);
-    options.onError?.({ name: job.name, attempt: job.attemptsMade, final }, error);
+    options.onError?.({ name: job.name, attempt: job.attemptsMade, final, data: job.data }, error);
   });
   worker.on('error', (error) =>
     options.onError?.({ name: 'worker', attempt: 0, final: false }, error),

@@ -16,6 +16,22 @@ import { createSeed } from './seed';
 const DAY = 86_400_000;
 const uuid = (n: number) => `00000007-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
+/** In the mock, the size of a sample clip stands for its length in milliseconds. */
+async function publish(founder: ApiClient, format: 'video' | 'text_photo', seconds = 0) {
+  const { post } = await founder.posts.create({
+    clientKey: crypto.randomUUID(),
+    format,
+    caption: 'Hi',
+    tags: ['team'],
+    media: [
+      format === 'video'
+        ? { contentType: 'video/mp4', size: seconds * 1000 }
+        : { contentType: 'image/jpeg', size: 1 },
+    ],
+  });
+  return founder.posts.publish(post.id);
+}
+
 describe('mock world', () => {
   let time: number;
   let world: MockWorld;
@@ -101,13 +117,7 @@ describe('mock world', () => {
     const own = (await investor.feed.discover()).items[0]!;
     await investor.startups.pass(own.startup.id);
     time += 14 * DAY;
-    const post = {
-      format: 'video',
-      caption: 'New',
-      tags: ['product'],
-      durationSeconds: 40,
-    } as const;
-    await founder.posts.publish({ ...post, tags: [...post.tags] });
+    await publish(founder, 'video', 40);
     const back = (await investor.feed.discover()).items.find(
       (item) => item.startup.id === own.startup.id,
     );
@@ -145,17 +155,9 @@ describe('mock world', () => {
   });
 
   it('gives points by format and length', async () => {
-    const publish = (format: 'video' | 'text_photo', durationSeconds: number | null) =>
-      founder.posts.publish({
-        format,
-        caption: 'Hi',
-        tags: ['team'],
-        durationSeconds,
-        photoCount: 1,
-      });
-    expect((await publish('video', 30)).points).toBe(1);
-    expect((await publish('video', 20)).points).toBe(0);
-    expect((await publish('text_photo', null)).points).toBe(0.5);
+    expect((await publish(founder, 'video', 30)).points).toBe(1);
+    expect((await publish(founder, 'video', 20)).points).toBe(0);
+    expect((await publish(founder, 'text_photo')).points).toBe(0.5);
   });
 
   it('can simulate being offline', async () => {

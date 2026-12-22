@@ -1,12 +1,22 @@
-import { TAGS, type PostFormat, type Tag } from '@investinder/contracts';
-import { color, layout, space, type as typeScale } from '@investinder/tokens';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PostFormat, Tag } from '@investinder/contracts';
+import { color, layout, space } from '@investinder/tokens';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Button, errorText, Row, Screen, T } from '@/components/ui';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { CaptionInput, TagPicker } from '@/components/post-form';
+import { Button, Row, Screen, T } from '@/components/ui';
+import {
+  choosePhotos,
+  chooseVideo,
+  recordVideo,
+  type Picked,
+  type PickResult,
+} from '@/lib/pick-media';
 import { countsText, durationProblem } from '@/lib/post-rules';
-import { useApi } from '@/lib/session';
+import { useSession } from '@/lib/session';
 
 const FORMATS: { format: PostFormat; title: string; detail: string }[] = [
   { format: 'video', title: 'Vertical video', detail: '15 to 90 seconds' },
@@ -14,16 +24,16 @@ const FORMATS: { format: PostFormat; title: string; detail: string }[] = [
   { format: 'metrics_card', title: 'Metrics card', detail: 'From a connected source' },
   { format: 'text_photo', title: 'Text and photo', detail: 'Up to 500 characters' },
 ];
-/** Stand-ins for the camera and picker, which arrive in Phase 3. */
-const SAMPLE_LENGTHS = [20, 42];
+/** The prototype has no camera. A sample's number is its length in milliseconds. */
+const SAMPLES = [20, 42];
 
 export default function PostScreen() {
-  const api = useApi();
-  const queries = useQueryClient();
+  const { api, outbox, demo } = useSession();
   const [format, setFormat] = useState<PostFormat | null>(null);
   const [caption, setCaption] = useState('');
   const [tags, setTags] = useState<Tag[]>([]);
-  const [seconds, setSeconds] = useState<number | null>(null);
+  const [files, setFiles] = useState<Picked[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const me = useQuery({
     queryKey: ['startup', 'profile'],
@@ -37,25 +47,30 @@ export default function PostScreen() {
     setFormat(null);
     setCaption('');
     setTags([]);
-    setSeconds(null);
+    setFiles([]);
+    setProblem(null);
     setChecked(false);
   };
   const publish = useMutation({
     mutationFn: (chosen: PostFormat) =>
-      api.posts.publish({
-        format: chosen,
-        caption,
-        tags,
-        durationSeconds: seconds,
-        photoCount: chosen === 'text_photo' ? 1 : 0,
-      }),
+      outbox.add({ clientKey: randomUUID(), format: chosen, caption, tags }, files),
     onSuccess: () => {
       reset();
-      // Leave at once. Waiting for the refresh could pull someone out of their next update.
+      // Leave at once. The upload carries on, and the profile shows how it is going.
       router.navigate('/founder/profile');
-      void queries.invalidateQueries({ queryKey: ['startup'] });
     },
   });
+  const pick = async (choose: () => Promise<PickResult>) => {
+    const result = await choose().catch(() => ({
+      problem: 'That did not work. Please try again.',
+    }));
+    if (!result) return;
+    if ('problem' in result) return setProblem(result.problem);
+    setProblem(null);
+    setFiles(result.picked);
+    // A new recording has to be checked again.
+    setChecked(false);
+  };
 
   const window = me.data?.panel.openWindow;
   const status = !window
@@ -71,7 +86,7 @@ export default function PostScreen() {
           <Row>
             <T>{status}</T>
           </Row>
-          {FORMATS.map((item) => (
+          {FORMATS.filter((item) => demo || item.format !== 'metrics_card').map((item) => (
             <Row
               key={item.format}
               label={`${item.title}, ${item.detail}`}
@@ -89,16 +104,15 @@ export default function PostScreen() {
   }
 
   const timed = format === 'video' || format === 'screen_recording';
-  const problem = timed && seconds !== null ? durationProblem(seconds) : null;
+  const photos = format === 'text_photo';
+  const seconds = files[0]?.seconds ?? null;
+  const lengthProblem = timed && seconds !== null ? durationProblem(seconds) : null;
   const ready =
     tags.length > 0 &&
-    (!timed || (seconds !== null && !problem)) &&
-    (format !== 'text_photo' || caption.trim() !== '') &&
+    !lengthProblem &&
+    (format === 'metrics_card' || files.length > 0) &&
+    (!photos || caption.trim() !== '') &&
     (format !== 'screen_recording' || checked);
-  const toggle = (tag: Tag) =>
-    setTags((before) =>
-      before.includes(tag) ? before.filter((item) => item !== tag) : [...before, tag].slice(0, 3),
-    );
 
   return (
     <Screen
@@ -106,20 +120,55 @@ export default function PostScreen() {
       right={<Button kind="quiet" label="Cancel" onPress={reset} />}
     >
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        {timed ? (
+        <View style={styles.wrap}>
+          {demo && timed
+            ? SAMPLES.map((length) => (
+                <Button
+                  key={length}
+                  kind={seconds === length ? 'primary' : 'plain'}
+                  label={`Use a ${length} second sample`}
+                  onPress={() =>
+                    setFiles([
+                      { uri: `sample:${length * 1000}`, contentType: 'video/mp4', seconds: length },
+                    ])
+                  }
+                />
+              ))
+            : null}
+          {demo && photos ? (
+            <Button
+              kind={files.length > 0 ? 'primary' : 'plain'}
+              label="Use a sample photo"
+              onPress={() =>
+                setFiles([{ uri: 'sample:1', contentType: 'image/jpeg', seconds: null }])
+              }
+            />
+          ) : null}
+          {!demo && format === 'video' && Platform.OS !== 'web' ? (
+            <Button kind="plain" label="Record" onPress={() => void pick(recordVideo)} />
+          ) : null}
+          {!demo && timed ? (
+            <Button
+              kind="plain"
+              label={format === 'video' ? 'Choose a video' : 'Choose a recording'}
+              onPress={() => void pick(chooseVideo)}
+            />
+          ) : null}
+          {!demo && photos ? (
+            <Button kind="plain" label="Choose photos" onPress={() => void pick(choosePhotos)} />
+          ) : null}
+        </View>
+        {problem ? <T accessibilityLiveRegion="assertive">{problem}</T> : null}
+        {!demo && timed && files[0] ? <VideoPreview uri={files[0].uri} /> : null}
+        {!demo && photos ? (
           <View style={styles.wrap}>
-            {SAMPLE_LENGTHS.map((length) => (
-              <Button
-                key={length}
-                kind={seconds === length ? 'primary' : 'plain'}
-                label={`Use a ${length} second sample`}
-                onPress={() => setSeconds(length)}
-              />
+            {files.map((file) => (
+              <Image key={file.uri} source={{ uri: file.uri }} alt="" style={styles.photo} />
             ))}
           </View>
         ) : null}
         <T variant="label" accessibilityLiveRegion="polite">
-          {problem ?? countsText(format, seconds)}
+          {lengthProblem ?? countsText(format, seconds)}
         </T>
         {format === 'screen_recording' ? (
           <Pressable
@@ -135,51 +184,31 @@ export default function PostScreen() {
             </T>
           </Pressable>
         ) : null}
-        <TextInput
-          accessibilityLabel="Caption"
-          placeholder={format === 'text_photo' ? 'What happened?' : 'Add a caption'}
-          placeholderTextColor={color.textSecondary}
-          multiline
-          maxLength={500}
+        <CaptionInput
           value={caption}
-          onChangeText={setCaption}
-          style={styles.input}
+          onChange={setCaption}
+          placeholder={photos ? 'What happened?' : 'Add a caption'}
         />
-        <T variant="caption" tone="secondary">
-          {caption.length} of 500
-        </T>
-        <T variant="label">Choose 1 to 3 tags</T>
-        <View style={styles.wrap}>
-          {TAGS.map((tag) => {
-            const on = tags.includes(tag);
-            return (
-              <Pressable
-                key={tag}
-                accessibilityRole="checkbox"
-                accessibilityLabel={tag}
-                accessibilityState={{ checked: on }}
-                aria-checked={on}
-                onPress={() => toggle(tag)}
-                style={styles.tag}
-              >
-                <T style={on ? styles.tagOn : null} tone={on ? 'text' : 'secondary'}>
-                  #{tag}
-                </T>
-              </Pressable>
-            );
-          })}
-        </View>
+        <TagPicker value={tags} onChange={setTags} />
         {publish.isError ? (
-          <T accessibilityLiveRegion="assertive">{errorText(publish.error).detail}</T>
+          <T accessibilityLiveRegion="assertive">
+            The file could not be read. Please choose it again.
+          </T>
         ) : null}
         <Button
-          label={publish.isPending ? 'Publishing' : 'Publish'}
+          label={publish.isPending ? 'Saving' : 'Publish'}
           disabled={!ready || publish.isPending}
           onPress={() => publish.mutate(format)}
         />
       </ScrollView>
     </Screen>
   );
+}
+
+/** The whole clip with its controls, so the founder can watch exactly what will be published. */
+function VideoPreview({ uri }: { uri: string }) {
+  const player = useVideoPlayer({ uri });
+  return <VideoView player={player} nativeControls contentFit="contain" style={styles.preview} />;
 }
 
 const styles = StyleSheet.create({
@@ -194,20 +223,6 @@ const styles = StyleSheet.create({
   box: { width: 24, height: 24, borderWidth: 2, borderColor: color.text, borderRadius: 4 },
   boxOn: { backgroundColor: color.text },
   grow: { flex: 1 },
-  input: {
-    minHeight: 96,
-    fontSize: typeScale.body.size,
-    lineHeight: typeScale.body.line,
-    color: color.text,
-    borderBottomWidth: 1,
-    borderBottomColor: color.hairline,
-    textAlignVertical: 'top',
-  },
-  tag: {
-    minHeight: layout.minTouchTarget,
-    minWidth: layout.minTouchTarget,
-    justifyContent: 'center',
-    paddingRight: space.sm,
-  },
-  tagOn: { fontWeight: '700', textDecorationLine: 'underline', textDecorationColor: color.accent },
+  photo: { width: 96, height: 128 },
+  preview: { width: 216, height: 384, backgroundColor: color.reelBackground },
 });

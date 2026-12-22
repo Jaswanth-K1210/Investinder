@@ -50,6 +50,14 @@ describe('api', () => {
     expect(statuses.slice(0, 20).every((status) => status === 401)).toBe(true);
     expect(statuses[20]).toBe(429);
   });
+  it('counts signed-in people on their own, because phones share network addresses', async () => {
+    const [busy, other] = [await h.signIn('busy@example.com'), await h.signIn('other@example.com')];
+    let status = 200;
+    for (let i = 0; i < 310 && status !== 429; i += 1)
+      status = (await h.call(busy, 'GET', '/me')).status;
+    expect(status).toBe(429);
+    expect((await h.call(other, 'GET', '/me')).status).toBe(200);
+  });
 });
 
 describe('config', () => {

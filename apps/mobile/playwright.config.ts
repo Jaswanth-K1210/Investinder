@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 /** Runs the browser build at iPhone 13 size. It proves flows, not native behaviour. */
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: '**/live.spec.ts',
+  testIgnore: '**/live*.spec.ts',
   workers: process.env.CI ? 2 : 1,
   timeout: 30_000,
   expect: { timeout: 7_000 },

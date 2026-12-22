@@ -1,21 +1,25 @@
 import { connect } from '@investinder/db';
-import { createConsoleMailer, createSesMailer } from '@investinder/server';
+import {
+  createBullQueue,
+  createConsoleMailer,
+  createSesMailer,
+  mediaFromEnv,
+  QUEUE_NAME,
+  type Jobs,
+} from '@investinder/server';
 import { Redis } from 'ioredis';
 import { buildApp } from './app';
 import { providersFrom } from './auth/providers';
 import { readConfig } from './config';
 
 const config = readConfig(process.env);
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl)
-  throw new Error(
-    'DATABASE_URL is required. For local work without PostgreSQL run: pnpm dev:local',
-  );
+const { DATABASE_URL: databaseUrl, REDIS_URL: redisUrl } = process.env;
+if (!databaseUrl || !redisUrl)
+  throw new Error('DATABASE_URL and REDIS_URL are required. For local work run: pnpm dev:local');
 
 const db = connect(databaseUrl);
-const redis = process.env.REDIS_URL
-  ? new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 1 })
-  : undefined;
+const redis = new Redis(redisUrl, { maxRetriesPerRequest: 1 });
+const queue = createBullQueue<Jobs>(redisUrl, QUEUE_NAME);
 const app = await buildApp({
   db,
   config,
@@ -25,7 +29,9 @@ const app = await buildApp({
     : createConsoleMailer((line) => process.stdout.write(`${line}\n`)),
   providers: providersFrom(config),
   now: () => new Date(),
-  ...(redis ? { redis } : {}),
+  storage: mediaFromEnv(process.env).storage,
+  queue,
+  redis,
   logger: true,
 });
 await app.listen({ host: config.host, port: config.port });
@@ -34,7 +40,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     void app
       .close()
-      .then(() => Promise.all([db.$disconnect(), redis?.quit()]))
+      .then(() => Promise.all([db.$disconnect(), redis.quit(), queue.close()]))
       .then(() => process.exit(0));
   });
 }

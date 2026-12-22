@@ -1,5 +1,9 @@
 import type {
   Account,
+  CreatePost,
+  EditPost,
+  PostDraft,
+  UploadState,
   CreateStartup,
   PutInvestorProfile,
   UpdateAccount,
@@ -11,7 +15,6 @@ import type {
   Match,
   Meeting,
   Message,
-  NewPost,
   Page,
   Post,
   ProposeMeeting,
@@ -20,7 +23,6 @@ import type {
   StartupAnalytics,
   StartupProfile,
   StreakControls,
-  Tag,
 } from '@investinder/contracts';
 
 /**
@@ -85,8 +87,12 @@ export interface ApiClient {
     cancel(id: string): Promise<Meeting>;
   };
   posts: {
-    publish(post: NewPost): Promise<Post>;
-    edit(id: string, change: { caption: string; tags: Tag[] }): Promise<Post>;
+    /** The same `clientKey` always finds the same post. */
+    create(post: CreatePost): Promise<PostDraft>;
+    uploadUrls(postId: string, mediaId: string): Promise<UploadState>;
+    /** Also tries again after our own processing failed. */
+    publish(id: string): Promise<Post>;
+    edit(id: string, change: EditPost): Promise<Post>;
     remove(id: string): Promise<void>;
   };
   streak: {

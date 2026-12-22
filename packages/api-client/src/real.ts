@@ -1,5 +1,9 @@
 import {
   accountSchema,
+  pageOf,
+  postDraftSchema,
+  postSchema,
+  uploadStateSchema,
   signInResultSchema,
   startupProfileSchema,
   investorProfileSchema,
@@ -64,12 +68,17 @@ export function createRealClient(transport: Transport): ApiClient {
       submitInvestor: () => ask(investorProfileSchema, 'POST', '/investor-profile/submit'),
     },
     startups: {
-      ...later<ApiClient['startups']>(['posts', 'follow', 'unfollow', 'pass']),
+      ...later<ApiClient['startups']>(['follow', 'unfollow', 'pass']),
       create: (startup) => ask(startupProfileSchema, 'POST', '/startups', startup),
       update: (startupId, change) =>
         ask(startupProfileSchema, 'PATCH', `/startups/${id(startupId)}`, change),
       get: (slug) => ask(startupProfileSchema, 'GET', `/startups/${id(slug)}`),
-      posts: async () => ({ items: [], nextCursor: null }),
+      posts: (slug, cursor) =>
+        ask(
+          pageOf(postSchema),
+          'GET',
+          `/startups/${id(slug)}/posts${cursor ? `?cursor=${id(cursor)}` : ''}`,
+        ),
     },
     feed: later(['discover', 'following']),
     interests: later(['express', 'list', 'accept', 'decline', 'withdraw']),
@@ -85,7 +94,14 @@ export function createRealClient(transport: Transport): ApiClient {
       'proposeMeeting',
     ]),
     meetings: later(['choose', 'cancel']),
-    posts: later(['publish', 'edit', 'remove']),
+    posts: {
+      create: (post) => ask(postDraftSchema, 'POST', '/posts', post),
+      uploadUrls: (postId, mediaId) =>
+        ask(uploadStateSchema, 'POST', `/posts/${id(postId)}/upload-url`, { mediaId }),
+      publish: (postId) => ask(postSchema, 'POST', `/posts/${id(postId)}/publish`),
+      edit: (postId, change) => ask(postSchema, 'PATCH', `/posts/${id(postId)}`, change),
+      remove: (postId) => transport.request('DELETE', `/posts/${id(postId)}`),
+    },
     streak: later(['controls', 'useShield']),
     analytics: later(['startup']),
   };

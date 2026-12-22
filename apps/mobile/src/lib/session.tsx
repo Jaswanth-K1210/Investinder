@@ -6,14 +6,28 @@ import {
 } from '@investinder/api-client';
 import type { Account } from '@investinder/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import * as Network from 'expo-network';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import { AppState } from 'react-native';
 import type { Phase } from './home-path';
+import { createOutbox, type Outbox } from './outbox';
+import { createOutboxFiles } from './outbox-files';
 import { createSecureTokenStore } from './token-store';
 
 export type Persona = 'investor' | 'startup';
 
 interface Session {
   api: ApiClient;
+  /** Updates on their way to the server. They survive a lost connection and a closed app. */
+  outbox: Outbox;
   phase: Phase;
   account: Account | null;
   /** Which side of the app to show. */
@@ -43,6 +57,32 @@ const createQueries = () =>
     },
   });
 
+/** Sends for `owner`, and tries again when the app comes back or the network does. */
+function useOutboxFor(queries: QueryClient, owner: string | null, api: ApiClient): Outbox {
+  const [outbox] = useState(() =>
+    createOutbox({
+      files: createOutboxFiles(),
+      onPublished: () => void queries.invalidateQueries({ queryKey: ['startup'] }),
+    }),
+  );
+  useEffect(() => {
+    if (!owner) return;
+    void outbox.start(owner, api);
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'active') outbox.kick();
+    });
+    const network = Network.addNetworkStateListener((state) => {
+      if (state.isConnected) outbox.kick();
+    });
+    return () => {
+      app.remove();
+      network.remove();
+      outbox.stop();
+    };
+  }, [outbox, owner, api]);
+  return outbox;
+}
+
 function DemoProvider({ children }: { children: ReactNode }) {
   const [world] = useState(() => createMockWorld({ latencyMs: 250 }));
   const [clients] = useState(() => ({
@@ -52,9 +92,11 @@ function DemoProvider({ children }: { children: ReactNode }) {
   const [queries] = useState(createQueries);
   const [persona, setPersona] = useState<Persona>('investor');
   const [offline, setOffline] = useState(false);
+  const outbox = useOutboxFor(queries, 'demo', clients.startup);
   const session = useMemo<Session>(
     () => ({
       api: clients[persona],
+      outbox,
       phase: 'ready',
       account: null,
       persona,
@@ -71,10 +113,11 @@ function DemoProvider({ children }: { children: ReactNode }) {
           world.setOffline(next);
           setOffline(next);
           void queries.invalidateQueries();
+          outbox.kick();
         },
       },
     }),
-    [clients, persona, offline, queries, world],
+    [clients, persona, offline, queries, world, outbox],
   );
   return (
     <QueryClientProvider client={queries}>
@@ -120,9 +163,12 @@ function LiveProvider({ children }: { children: ReactNode }) {
     };
   }, [api, tokens, attempt]);
 
+  const outbox = useOutboxFor(queries, account?.role === 'startup' ? account.id : null, api);
+
   const session = useMemo<Session>(
     () => ({
       api,
+      outbox,
       phase,
       account,
       persona: account?.role === 'startup' ? 'startup' : 'investor',
@@ -143,7 +189,7 @@ function LiveProvider({ children }: { children: ReactNode }) {
       },
       demo: null,
     }),
-    [api, phase, account, queries],
+    [api, phase, account, queries, outbox],
   );
   return (
     <QueryClientProvider client={queries}>
@@ -158,5 +204,9 @@ export function useSession(): Session {
   const session = useContext(SessionContext);
   if (!session) throw new Error('SessionProvider is missing');
   return session;
+}
+export function useOutboxItems() {
+  const { outbox } = useSession();
+  return useSyncExternalStore(outbox.subscribe, outbox.items, outbox.items);
 }
 export const useApi = (): ApiClient => useSession().api;

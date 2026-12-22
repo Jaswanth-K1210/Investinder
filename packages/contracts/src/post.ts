@@ -78,6 +78,17 @@ export const mediaSchema = z.object({
 });
 export type Media = z.infer<typeof mediaSchema>;
 
+export const POST_FAILURES = [
+  'not_a_video',
+  'not_a_photo',
+  'too_short',
+  'too_long',
+  'processing',
+] as const;
+/** `processing` is our fault and can be tried again. The others need a different file. */
+export const postFailureSchema = z.enum(POST_FAILURES);
+export type PostFailure = z.infer<typeof postFailureSchema>;
+
 export const postSchema = z.object({
   id: idSchema,
   startupId: idSchema,
@@ -90,6 +101,11 @@ export const postSchema = z.object({
   metrics: metricsCardSchema.nullable(),
   publishedAt: isoDateSchema.nullable(),
   editedAt: isoDateSchema.nullable(),
+  /** Every photo of a text post, in order. */
+  photos: z.array(z.string()),
+  /** Only the team sees these two. */
+  failure: postFailureSchema.nullable(),
+  duplicate: z.boolean(),
 });
 export type Post = z.infer<typeof postSchema>;
 
@@ -99,16 +115,61 @@ export const VIDEO_COUNTS_FROM_SECONDS = 30;
 /** Phones record "30 seconds" as 29.97, so each limit has this much room. */
 export const DURATION_TOLERANCE_SECONDS = 0.25;
 
-/** What the app sends to publish. The server measures the media itself and never trusts it. */
-export const newPostSchema = z
-  .object({
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const VIDEO_TYPES = ['video/mp4', 'video/quicktime'] as const;
+export const PHOTOS_MAX = 4;
+/** A 90 second 4K clip from a recent phone is around 600 MB. */
+export const VIDEO_MAX_BYTES = 700 * 1024 * 1024;
+export const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
+
+/**
+ * Starts a post. The app makes `clientKey` once, so sending this again after a lost connection
+ * finds the same post. Length is not here on purpose: the server measures it.
+ */
+export const createPostSchema = z
+  .strictObject({
+    clientKey: z.uuid(),
     format: postFormatSchema,
     caption: captionSchema,
     tags: tagsSchema,
-    durationSeconds: z.number().positive().nullable().default(null),
-    photoCount: z.number().int().min(0).max(4).default(0),
+    media: z
+      .array(
+        z.strictObject({
+          contentType: z.enum([...VIDEO_TYPES, ...PHOTO_TYPES]),
+          size: z.number().int().positive(),
+        }),
+      )
+      .max(PHOTOS_MAX),
   })
-  .refine((post) => post.format !== 'text_photo' || (post.photoCount > 0 && post.caption !== ''), {
-    message: 'A text post needs text and at least one photo',
+  .superRefine(({ format, caption, media }, context) => {
+    const fail = (field: string, message: string) =>
+      context.addIssue({ code: 'custom', path: [field], message });
+    const photos = format === 'text_photo';
+    const allowed: readonly string[] = photos ? PHOTO_TYPES : VIDEO_TYPES;
+    const most = photos ? PHOTO_MAX_BYTES : VIDEO_MAX_BYTES;
+    if (photos && caption === '') fail('caption', 'A text post needs text');
+    if (
+      format === 'metrics_card' ? media.length > 0 : photos ? media.length < 1 : media.length !== 1
+    )
+      fail('media', 'Wrong number of files');
+    if (media.some((file) => !allowed.includes(file.contentType) || file.size > most))
+      fail('media', 'Wrong type or size');
   });
-export type NewPost = z.input<typeof newPostSchema>;
+export type CreatePost = z.input<typeof createPostSchema>;
+
+export const editPostSchema = z.strictObject({ caption: captionSchema, tags: tagsSchema });
+export type EditPost = z.input<typeof editPostSchema>;
+
+/** Which parts the server already has, and signed addresses for some that are missing. */
+export const uploadStateSchema = z.object({
+  mediaId: idSchema,
+  partSize: z.number().int().positive(),
+  partCount: z.number().int().positive(),
+  uploaded: z.array(z.number().int().positive()),
+  urls: z.array(z.object({ part: z.number().int().positive(), url: z.string() })),
+});
+export type UploadState = z.infer<typeof uploadStateSchema>;
+export const uploadUrlRequestSchema = z.strictObject({ mediaId: idSchema });
+
+export const postDraftSchema = z.object({ post: postSchema, mediaIds: z.array(idSchema) });
+export type PostDraft = z.infer<typeof postDraftSchema>;

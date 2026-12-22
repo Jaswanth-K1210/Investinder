@@ -36,7 +36,15 @@
       ],
       "expo-secure-store",
       "expo-apple-authentication",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Investinder uses the camera to record your updates.",
+          "microphonePermission": "Investinder uses the microphone for the sound in your videos.",
+          "photosPermission": "Investinder needs your photos and videos so you can choose one to post."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

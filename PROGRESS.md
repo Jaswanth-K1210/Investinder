@@ -5,8 +5,8 @@ Read CLAUDE.md first, then this file, then the current phase in implementation-p
 
 ## Now
 
-- **Current phase:** 2
-- **Next action:** finish the live browser flow (`apps/mobile/e2e/live.spec.ts`), then mark the checks
+- **Current phase:** 3
+- **Next action:** finish posts and video on branch `phase-3-posts`
 - **CI visibility:** yes, through `gh run list` and `gh run view`
 
 ## Environment
@@ -25,8 +25,8 @@ PASSED (with the command that proved it), TESTED WITH FAKE, PENDING DOCKER, NEED
 |---|---|
 | Phase 0: Foundations | DONE. Real phone check is NEEDS HUMAN |
 | Phase 1: Clickable prototype on mock data | DONE. Real phone checks are NEEDS HUMAN |
-| Phase 2: Backend core, accounts and profiles | In progress |
-| Phase 3: Posts and video | TODO |
+| Phase 2: Backend core, accounts and profiles | DONE. Real sign-in accounts are NEEDS HUMAN |
+| Phase 3: Posts and video | In progress |
 | Phase 4: Streak engine | TODO |
 | Phase 5: Discover, follow, pass and interest | TODO |
 | Phase 6: Matches, chat, meetings and notifications | TODO |
@@ -118,29 +118,34 @@ signs in again and deletes the account against the real API.
 
 **Steps**
 
-- [ ] 1. Prisma schema for users, identities, startups, members, investor profiles, past investments and audit log. Later tables arrive with their phases.
-- [ ] 2. Sign-in with Google, LinkedIn, Apple and email code. Access tokens last 15 minutes. Refresh tokens rotate, are stored hashed, and reuse signs out that session family. Mobile keeps tokens in secure storage.
-- [ ] 3. Role choice, 18+ check, consent notice with stored version and time.
-- [ ] 4. Startup profile create and edit, with time zone and starting cadence. Investor profile with thesis and past investments.
-- [ ] 5. One permission layer used by all routes.
-- [ ] 6. Rate limits, stricter on sign-in.
-- [ ] 7. The real `api-client`, replacing mocks for accounts and profiles.
+- [x] 1. Prisma schema for users, identities, startups, members, investor profiles, past investments and audit log. Later tables arrive with their phases.
+- [x] 2. Sign-in with Google, LinkedIn, Apple and email code. Access tokens last 15 minutes. Refresh tokens rotate, are stored hashed, and reuse signs out that session family. Mobile keeps tokens in secure storage.
+- [x] 3. Role choice, 18+ check, consent notice with stored version and time.
+- [x] 4. Startup profile create and edit, with time zone and starting cadence. Investor profile with thesis and past investments.
+- [x] 5. One permission layer used by all routes.
+- [x] 6. Rate limits, stricter on sign-in.
+- [x] 7. The real `api-client`, replacing mocks for accounts and profiles.
 
 **Done when**
 
 | Check | Result | Proof |
 |---|---|---|
-| All four sign-in methods work on a phone. | TODO | |
-| A reused refresh token is rejected and ends the session. | TODO | |
-| One startup cannot edit another's profile, proven by a test. | TODO | |
-| A guest can read a public startup profile and nothing private. | TODO | |
-| `DELETE /me` removes personal data and works from the app. | TODO | |
+| All four sign-in methods work on a phone. | NEEDS HUMAN | TESTED WITH FAKE: `apps/api/src/auth/auth.test.ts` "works with all four methods". Real accounts: docs/needs-human.md items 3 to 7 |
+| A reused refresh token is rejected and ends the session. | PASSED | `auth.test.ts` "rotates refresh tokens, and ends the session when an old one is used again", PGlite and real PostgreSQL, CI run 51167442883 |
+| One startup cannot edit another's profile, proven by a test. | PASSED | `permissions.test.ts` "does not let one startup edit another", PGlite and real PostgreSQL, CI run 51167442883 |
+| A guest can read a public startup profile and nothing private. | PASSED | `profiles.test.ts` "shows a guest the public profile and nothing private", and `e2e/live.spec.ts`, CI run 51167442883 |
+| `DELETE /me` removes personal data and works from the app. | PASSED | `profiles.test.ts` "deletes an owner with the startup, and leaves no personal data", and from the app in a browser: `pnpm --filter @investinder/mobile test:e2e:live`, CI run 51167442883 |
 
 ---
 
 ## Phase 3: Posts and video
 
-**Plan:** not written yet
+**Plan:** Rules first: points, length limits and copy detection are pure functions in `packages/core`. Files go
+straight from the phone to storage in 8 MB parts with signed addresses, so a lost connection resumes at
+the next part. A key made by the app stops a second post. The worker never trusts the app: it checks the
+first bytes, measures the length by decoding, hashes one frame a second, then transcodes. Storage and
+transcoding sit behind interfaces, with a local folder and FFmpeg here, and S3 and MediaConvert ready
+but tested with fakes only. The app keeps an upload queue on disk that survives being closed.
 
 **Steps**
 

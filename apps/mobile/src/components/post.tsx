@@ -3,6 +3,7 @@ import { metricText, plural, timeAgo } from '@investinder/core';
 import { space } from '@investinder/tokens';
 import { Image, StyleSheet, View } from 'react-native';
 import { imageSource } from '@/lib/demo-media';
+import { statusText } from '@/lib/post-rules';
 import { useNow } from '@/lib/use-now';
 import { T } from './ui';
 
@@ -68,16 +69,29 @@ export function postLabel(post: Post, now: Date): string {
 /** One entry in a timeline. */
 export function PostRow({ post }: { post: Post }) {
   const now = useNow();
-  const image = imageSource(post.media?.thumbnailUrl ?? null);
+  const pictures = post.photos.length > 0 ? post.photos : [post.media?.thumbnailUrl ?? null];
+  const images = pictures.map(imageSource).filter((image) => image !== null);
+  const note = statusText(post);
   return (
     <View style={styles.post}>
       <T variant="caption" tone="secondary">
         {postLabel(post, now)}
       </T>
+      {note ? <T accessibilityLiveRegion="polite">{note}</T> : null}
       {post.caption ? <T>{post.caption}</T> : null}
       {post.metrics ? <MetricsView metrics={post.metrics} /> : null}
-      {image ? (
-        <Image source={image} accessibilityIgnoresInvertColors alt="" style={styles.image} />
+      {images.length > 0 ? (
+        <View style={styles.images}>
+          {images.map((image, index) => (
+            <Image
+              key={index}
+              source={image}
+              accessibilityIgnoresInvertColors
+              alt=""
+              style={styles.image}
+            />
+          ))}
+        </View>
       ) : null}
       <T variant="caption" tone="secondary">
         {post.tags.map((tag) => `#${tag}`).join(' ')}
@@ -89,5 +103,6 @@ export function PostRow({ post }: { post: Post }) {
 const styles = StyleSheet.create({
   metrics: { gap: space.sm, paddingVertical: space.xs },
   post: { gap: space.sm, flex: 1 },
+  images: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   image: { width: 120, height: 160, resizeMode: 'cover' },
 });

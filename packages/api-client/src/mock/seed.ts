@@ -342,6 +342,9 @@ function buildPosts(startup: SeedStartup, index: number, plan: Plan, now: Date):
       metrics: template.format === 'metrics_card' ? metricsFor(index, at) : null,
       publishedAt: at.toISOString(),
       editedAt: n === 3 && index % 3 === 0 ? new Date(at.getTime() + 600_000).toISOString() : null,
+      photos: template.format === 'text_photo' ? [`mock:photo/${index % 3}`] : [],
+      failure: null,
+      duplicate: false,
     };
   });
 }

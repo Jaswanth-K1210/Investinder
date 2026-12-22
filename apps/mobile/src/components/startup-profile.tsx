@@ -1,4 +1,10 @@
-import { DISCLAIMER, sectorLabel, stageLabel, type StartupProfile } from '@investinder/contracts';
+import {
+  DISCLAIMER,
+  sectorLabel,
+  stageLabel,
+  type Post,
+  type StartupProfile,
+} from '@investinder/contracts';
 import { plural } from '@investinder/core';
 import { space } from '@investinder/tokens';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -14,10 +20,13 @@ export function StartupProfileView({
   profile,
   actions,
   postActions,
+  above,
 }: {
   profile: StartupProfile;
   actions?: ReactNode;
-  postActions?: (postId: string) => ReactNode;
+  postActions?: (post: Post) => ReactNode;
+  /** Shown between the streak and the updates. */
+  above?: ReactNode;
 }) {
   const { api, persona } = useSession();
   const posts = useInfiniteQuery({
@@ -25,6 +34,9 @@ export function StartupProfileView({
     queryFn: ({ pageParam }) => api.startups.posts(profile.slug, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+    // Look again while a video is being prepared, so that it appears without a refresh.
+    refetchInterval: ({ state }) =>
+      state.data?.pages[0]?.items.some((post) => post.status === 'processing') ? 4_000 : false,
   });
   const items = posts.data?.pages.flatMap((page) => page.items) ?? [];
   return (
@@ -50,12 +62,13 @@ export function StartupProfileView({
           <Hairline />
           <StreakPanelView panel={profile.panel} />
           <Hairline />
+          {above}
         </View>
       }
       renderItem={({ item }) => (
         <Row>
           <PostRow post={item} />
-          {postActions?.(item.id)}
+          {postActions?.(item)}
         </Row>
       )}
       ListEmptyComponent={

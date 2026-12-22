@@ -10,7 +10,7 @@ process.env.LIVE_DATA_DIR ??= mkdtempSync(join(tmpdir(), 'investinder-live-'));
 export default defineConfig({
   ...base,
   testIgnore: [],
-  testMatch: '**/live.spec.ts',
+  testMatch: '**/live*.spec.ts',
   workers: 1,
   timeout: 60_000,
   use: { ...base.use, baseURL: 'http://127.0.0.1:8098' },
@@ -27,6 +27,7 @@ export default defineConfig({
         LOCAL_DATA_DIR: process.env.LIVE_DATA_DIR,
         API_HOST: '127.0.0.1',
         API_PORT: '4099',
+        API_PUBLIC_URL: 'http://127.0.0.1:4099',
         WEB_ORIGINS: 'http://127.0.0.1:8098',
       },
       url: 'http://127.0.0.1:4099/health',

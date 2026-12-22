@@ -2,6 +2,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import type { Health } from '@investinder/contracts';
+import type { LocalStorage } from '@investinder/server';
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { Redis } from 'ioredis';
 import { loadAccount, type AccountRecord } from './accounts';
@@ -10,6 +11,8 @@ import { assertAccess, type Access } from './permissions';
 import { authRoutes } from './routes/auth';
 import { investorRoutes } from './routes/investors';
 import { meRoutes } from './routes/me';
+import { localStorageRoutes } from './routes/local-storage';
+import { postRoutes } from './routes/posts';
 import { startupRoutes } from './routes/startups';
 import { createServices, type ServiceDeps } from './services';
 
@@ -28,11 +31,14 @@ declare module 'fastify' {
 export interface AppOptions extends ServiceDeps {
   /** Shares rate limits between servers. Without it each process counts on its own. */
   redis?: Redis;
+  /** Serves uploads and media from a folder. Development and tests only. */
+  localStorage?: LocalStorage;
   logger?: boolean;
 }
 
 export async function buildApp({
   redis,
+  localStorage,
   logger = false,
   ...deps
 }: AppOptions): Promise<FastifyInstance> {
@@ -70,9 +76,18 @@ export async function buildApp({
     origin: config.webOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
+  const signedInAs = async (request: FastifyRequest): Promise<string | null> => {
+    const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+    return token ? services.tokens.verify(token) : null;
+  };
   await app.register(rateLimit, {
     max: 300,
     timeWindow: '1 minute',
+    // Many phones share one mobile network address, so people who are signed in count on their own.
+    keyGenerator: async (request) => {
+      const userId = await signedInAs(request);
+      return userId ? `user:${userId}` : `ip:${request.ip}`;
+    },
     ...(redis ? { redis } : {}),
     errorResponseBuilder: () => new HttpError(429, 'too_many_requests'),
   });
@@ -80,8 +95,7 @@ export async function buildApp({
   app.addHook('preHandler', async (request) => {
     const access = request.routeOptions.config.access;
     if (!access) return;
-    const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
-    const userId = token ? await services.tokens.verify(token) : null;
+    const userId = await signedInAs(request);
     request.actor = userId ? await loadAccount(db, userId, config.consentVersion) : null;
     assertAccess(access, request.actor);
   });
@@ -112,5 +126,7 @@ export async function buildApp({
   meRoutes(app, services);
   startupRoutes(app, services);
   investorRoutes(app, services);
+  postRoutes(app, services);
+  if (localStorage) await app.register(localStorageRoutes(localStorage));
   return app;
 }

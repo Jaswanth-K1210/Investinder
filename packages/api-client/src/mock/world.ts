@@ -1,5 +1,6 @@
 import {
-  newPostSchema,
+  createPostSchema,
+  type CreatePost,
   proposeMeetingSchema,
   sendMessageSchema,
   toPassTotal,
@@ -98,6 +99,8 @@ export function createMockWorld({
 }: MockOptions = {}): MockWorld {
   const seed = createSeed(now());
   const { startups, investors } = seed;
+
+  const drafts: { id: string; input: Required<CreatePost> }[] = [];
   let posts = seed.posts;
   const investor = investors[0]!;
   const founderStartup = startups[0]!;
@@ -581,17 +584,57 @@ export function createMockWorld({
         },
       },
       posts: {
-        publish: async (input) => {
+        create: async (input) => {
           only('startup');
-          const parsed = newPostSchema.safeParse(input);
+          const parsed = createPostSchema.safeParse(input);
           if (!parsed.success) throw new ApiError('invalid', 'post');
-          const { format, caption, tags, durationSeconds } = parsed.data;
+          const existing = drafts.find((draft) => draft.input.clientKey === input.clientKey);
+          const { id, input: known } = existing ?? { id: nextId(), input: parsed.data };
+          if (!existing) drafts.push({ id, input: known });
+          return {
+            post: {
+              id,
+              startupId: founderStartup.id,
+              format: known.format,
+              caption: known.caption,
+              tags: known.tags,
+              status: posts.some((post) => post.id === id) ? 'published' : 'draft',
+              points: 0,
+              media: null,
+              metrics: null,
+              publishedAt: null,
+              editedAt: null,
+              photos: [],
+              failure: null,
+              duplicate: false,
+            },
+            mediaIds: known.media.map(() => id),
+          };
+        },
+        // There are no real files here, so every part has already arrived.
+        uploadUrls: async (_postId, mediaId) => ({
+          mediaId,
+          partSize: 1,
+          partCount: 1,
+          uploaded: [1],
+          urls: [],
+        }),
+        publish: async (id) => {
+          only('startup');
+          const draft = drafts.find((item) => item.id === id);
+          const live = posts.find((item) => item.id === id);
+          if (live) return live;
+          if (!draft) throw new ApiError('not_found');
+          const { format, caption, tags, media } = draft.input;
+          // For a sample clip, the size stands for its length in milliseconds.
+          const timedFormat = format === 'video' || format === 'screen_recording';
+          const durationSeconds = timedFormat ? media[0]!.size / 1000 : null;
           const timed = format === 'video' || format === 'screen_recording';
           const points =
             format === 'text_photo' ? 0.5 : timed && (durationSeconds ?? 0) < 29.75 ? 0 : 1;
           const at = now().toISOString();
           const post: Post = {
-            id: nextId(),
+            id,
             startupId: founderStartup.id,
             format,
             caption,
@@ -621,6 +664,9 @@ export function createMockWorld({
                 : null,
             publishedAt: at,
             editedAt: null,
+            photos: format === 'text_photo' ? ['mock:photo/0'] : [],
+            failure: null,
+            duplicate: false,
           };
           posts = [post, ...posts];
           return post;

@@ -28,7 +28,8 @@ export type JobHandlers<Jobs extends JobMap = JobMap> = {
 };
 
 export type OnJobError = (
-  job: { name: string; attempt: number; final: boolean },
+  /** `data` is for reacting to a last failed try. Never log it. */
+  job: { name: string; attempt: number; final: boolean; data?: unknown },
   error: unknown,
 ) => void;
 

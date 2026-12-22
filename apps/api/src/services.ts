@@ -1,5 +1,5 @@
 import type { Db } from '@investinder/db';
-import type { Mailer } from '@investinder/server';
+import type { JobQueue, Jobs, Mailer, Storage } from '@investinder/server';
 import { createEmailCodes } from './auth/email-code';
 import type { SignInProviders } from './auth/providers';
 import { createSignIn } from './auth/sign-in';
@@ -12,10 +12,15 @@ export interface ServiceDeps {
   providers: SignInProviders;
   config: ApiConfig;
   now: () => Date;
+  storage: Storage;
+  queue: JobQueue<Jobs>;
 }
 
-export function createServices({ db, mailer, providers, config, now }: ServiceDeps) {
+export function createServices(deps: ServiceDeps) {
+  const { db, mailer, providers, config, now, storage, queue } = deps;
   return {
+    storage,
+    queue,
     db,
     config,
     now,

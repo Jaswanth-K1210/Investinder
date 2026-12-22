@@ -1,22 +1,36 @@
-import { createBullQueue, startBullWorker } from '@investinder/server';
+import { connect } from '@investinder/db';
+import {
+  createBullQueue,
+  mediaFromEnv,
+  QUEUE_NAME,
+  startBullWorker,
+  type Jobs,
+  type MediaDeps,
+} from '@investinder/server';
 import { pino } from 'pino';
-import { createHandlers, QUEUE_NAME, type Jobs } from './jobs';
+import { createHandlers, createJobErrorHandler, scheduleRepeating, type Log } from './jobs';
 
-const redisUrl = process.env.REDIS_URL;
-if (!redisUrl)
-  throw new Error('REDIS_URL is required. For local work without Redis run: pnpm dev:local');
+const { REDIS_URL: redisUrl, DATABASE_URL: databaseUrl } = process.env;
+if (!redisUrl || !databaseUrl)
+  throw new Error('REDIS_URL and DATABASE_URL are required. For local work run: pnpm dev:local');
 
 const logger = pino();
+const log: Log = (message, details) => logger.info(details, message);
+const db = connect(databaseUrl);
 const queue = createBullQueue<Jobs>(redisUrl, QUEUE_NAME);
-const stop = startBullWorker<Jobs>(
-  redisUrl,
-  QUEUE_NAME,
-  createHandlers({ log: (message, details) => logger.info(details, message) }),
-  { onError: (job, error) => logger.error({ job, err: error }, 'job failed') },
-);
+const media: MediaDeps = { db, queue, now: () => new Date(), ...mediaFromEnv(process.env) };
+const stop = startBullWorker<Jobs>(redisUrl, QUEUE_NAME, createHandlers({ log, media }), {
+  concurrency: Number(process.env.WORKER_CONCURRENCY ?? 2),
+  onError: createJobErrorHandler({ log, media }),
+});
+await scheduleRepeating(queue);
 await queue.enqueue('heartbeat', { sentAt: new Date().toISOString() });
 logger.info('worker started');
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => void Promise.all([stop(), queue.close()]).then(() => process.exit(0)));
+  process.once(signal, () => {
+    void Promise.all([stop(), queue.close()])
+      .then(() => db.$disconnect())
+      .then(() => process.exit(0));
+  });
 }

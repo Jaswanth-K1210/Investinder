@@ -149,6 +149,7 @@ model Startup {
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   members StartupMember[]
+  posts   Post[]
 
   @@index([status, createdAt])
   @@map("startups")
@@ -218,4 +219,99 @@ model AuditLog {
   @@index([targetType, targetId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+enum PostFormat {
+  video
+  screen_recording
+  metrics_card
+  text_photo
+}
+
+enum PostStatus {
+  draft
+  uploading
+  processing
+  published
+  failed
+  /// Deleted by the founder or removed by moderation: see the two dates.
+  removed
+}
+
+enum AssetStatus {
+  waiting
+  transcoding
+  ready
+}
+
+/// Never erased while the startup exists: streaks are rebuilt from these rows. A delete clears the
+/// caption and the media, and keeps the time, the points and the frame hashes.
+model Post {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  startupId     String     @map("startup_id") @db.Uuid
+  /// Made by the app before the first request, so sending it again finds the same post.
+  clientKey     String     @map("client_key") @db.Uuid
+  format        PostFormat
+  caption       String     @default("")
+  tags          String[]
+  status        PostStatus @default(draft)
+  /// From format and measured length. Duplicates and removed posts keep it but do not earn it.
+  basePoints    Float      @default(0) @map("base_points")
+  /// Why processing failed, as a code.
+  failure       String?
+  processTries  Int        @default(0) @map("process_tries")
+  /// Server time when the upload was complete and publish was tapped. Processing never moves it.
+  publishedAt   DateTime?  @map("published_at") @db.Timestamptz(3)
+  readyAt       DateTime?  @map("ready_at") @db.Timestamptz(3)
+  editedAt      DateTime?  @map("edited_at") @db.Timestamptz(3)
+  deletedAt     DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  removedAt     DateTime?  @map("removed_at") @db.Timestamptz(3)
+  duplicateAt   DateTime?  @map("duplicate_at") @db.Timestamptz(3)
+  duplicateOfId String?    @map("duplicate_of_id") @db.Uuid
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  startup Startup      @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  media   MediaAsset[]
+
+  @@unique([startupId, clientKey])
+  @@index([startupId, publishedAt])
+  @@index([status, publishedAt])
+  @@map("posts")
+}
+
+model MediaAsset {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  postId       String      @map("post_id") @db.Uuid
+  position     Int
+  contentType  String      @map("content_type")
+  sizeBytes    Int         @map("size_bytes")
+  /// Private. Cleared once the original is deleted.
+  originalKey  String?     @map("original_key")
+  uploadId     String?     @map("upload_id")
+  uploadedAt   DateTime?   @map("uploaded_at") @db.Timestamptz(3)
+  status       AssetStatus @default(waiting)
+  /// Measured by the server, never sent by the app.
+  durationMs   Int?        @map("duration_ms")
+  width        Int?
+  height       Int?
+  playbackKey  String?     @map("playback_key")
+  thumbnailKey String?     @map("thumbnail_key")
+  transcodeRef String?     @map("transcode_ref")
+  /// 32 bytes for each sampled frame, one after another.
+  frameHashes  Bytes?      @map("frame_hashes")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, position])
+  @@map("media_assets")
+}
+
+/// Files waiting to be deleted. Written together with the delete itself, so a crash loses nothing.
+model StorageDeletion {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  prefix    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("storage_deletions")
 }

@@ -52,7 +52,10 @@ export function createMemoryQueue<Jobs extends JobMap>(
         await handlers[next.name as keyof Jobs & string](next.data as never);
       } catch (error) {
         const final = next.attempt >= next.attempts;
-        options.onError?.({ name: next.name, attempt: next.attempt, final }, error);
+        options.onError?.(
+          { name: next.name, attempt: next.attempt, final, data: next.data },
+          error,
+        );
         if (!final && !next.everyMs) {
           const dueAt = now() + RETRY_DELAY_MS * 2 ** (next.attempt - 1);
           entries.set(next.id, { ...next, attempt: next.attempt + 1, dueAt });

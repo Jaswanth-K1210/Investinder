@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Install FFmpeg
+        if: matrix.task == 'test'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - run: pnpm ${{ matrix.task }}
 
   integration:
@@ -55,6 +58,9 @@ jobs:
       - name: Apply the migrations to an empty database
         run: pnpm --filter @investinder/db migrate:deploy
         env: { DATABASE_URL: 'postgresql://test:test@127.0.0.1:5432/test' }
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        working-directory: .
       - run: pnpm test:integration
 
   mobile-e2e:
@@ -91,6 +97,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:web:live
       - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        working-directory: .
       - run: pnpm test:e2e:live
       - uses: actions/upload-artifact@v7
         if: failure()
