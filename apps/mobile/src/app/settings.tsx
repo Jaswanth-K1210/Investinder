@@ -11,6 +11,10 @@ export default function Settings() {
   const { api, account, signOut } = useSession();
   const [sure, setSure] = useState(false);
   const remove = useMutation({ mutationFn: () => api.account.remove(), onSuccess: signOut });
+  const everywhere = useMutation({
+    mutationFn: () => api.auth.signOutEverywhere(),
+    onSuccess: signOut,
+  });
   const owner = account?.startup?.role === 'owner';
   return (
     <Screen title="Settings" right={<BackButton />}>
@@ -24,6 +28,22 @@ export default function Settings() {
         <Row>
           <Button kind="plain" label="Sign out" style={styles.start} onPress={signOut} />
         </Row>
+        {account ? (
+          <Row>
+            <T variant="heading">Lost a phone?</T>
+            <T>Sign out here and on every other phone and browser. It can take 15 minutes.</T>
+            <Button
+              kind="plain"
+              label="Sign out everywhere"
+              disabled={everywhere.isPending}
+              style={styles.start}
+              onPress={() => everywhere.mutate()}
+            />
+            {everywhere.error ? (
+              <T accessibilityLiveRegion="assertive">{joinProblem(everywhere.error)}</T>
+            ) : null}
+          </Row>
+        ) : null}
         <Row>
           <T variant="heading">Delete account</T>
           <T>

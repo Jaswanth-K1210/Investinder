@@ -1,13 +1,15 @@
+import compress from '@fastify/compress';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import type { Health } from '@investinder/contracts';
+import type { Health, Readiness } from '@investinder/contracts';
 import type { LocalStorage } from '@investinder/server';
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { Redis } from 'ioredis';
 import { loadAccount, type AccountRecord } from './accounts';
 import { HttpError } from './errors';
 import { assertAccess, type Access } from './permissions';
+import { createReadiness } from './readiness';
 import { authRoutes } from './routes/auth';
 import { connectionRoutes } from './routes/connections';
 import { feedRoutes } from './routes/feed';
@@ -75,6 +77,8 @@ export async function buildApp({
   });
 
   await app.register(helmet);
+  // Lists get much smaller on a phone network. Requests are never unpacked: apps do not send that.
+  await app.register(compress, { encodings: ['gzip'], globalDecompression: false });
   await app.register(cors, {
     origin: config.webOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
@@ -91,7 +95,8 @@ export async function buildApp({
       const userId = await signedInAs(request);
       return userId ? `user:${userId}` : `ip:${request.ip}`;
     },
-    ...(redis ? { redis } : {}),
+    // Without Redis people can still read and post. Sign-in says no instead: see routes/auth.ts.
+    ...(redis ? { redis, skipOnError: true } : {}),
     errorResponseBuilder: () => new HttpError(429, 'too_many_requests'),
   });
 
@@ -123,6 +128,21 @@ export async function buildApp({
     { config: { access: 'public', rateLimit: false } },
     async (): Promise<Health> => {
       return { status: 'ok', service: 'api', time: now().toISOString() };
+    },
+  );
+  const readiness = createReadiness({
+    db,
+    redis,
+    onProblem: (what, error) =>
+      app.log.error({ dependency: what, error: (error as Error)?.name }, 'dependency is down'),
+  });
+  app.get(
+    '/ready',
+    { config: { access: 'public', rateLimit: false } },
+    async (_request, reply): Promise<Readiness> => {
+      const status = await readiness();
+      reply.code(status === 'unavailable' ? 503 : 200);
+      return { status };
     },
   );
   authRoutes(app, services);

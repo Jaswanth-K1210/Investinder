@@ -26,7 +26,7 @@ import {
   type Transcoder,
 } from '@investinder/server';
 import type { FastifyInstance, InjectOptions } from 'fastify';
-import { buildApp } from '../app';
+import { buildApp, type AppOptions } from '../app';
 import type { Identity, SignInProviders } from '../auth/providers';
 import { readConfig, type ApiConfig } from '../config';
 import { HttpError } from '../errors';
@@ -125,7 +125,10 @@ export const investorInput: PutInvestorProfile = {
   ],
 };
 
-export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
+export async function createHarness(
+  env: Record<string, string> = {},
+  extra: Pick<AppOptions, 'redis'> = {},
+): Promise<Harness> {
   const test = await openTestDb();
   const mailer = createMemoryMailer();
   const config = readConfig({ NODE_ENV: 'test', ...env });
@@ -170,6 +173,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
     config,
     providers: fakeProviders(),
     now,
+    ...extra,
   });
   let people = 0;
 

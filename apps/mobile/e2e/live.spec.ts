@@ -74,6 +74,11 @@ test('a founder joins, comes back, is seen by a guest, and deletes everything', 
   await expect(text(page, 'Shared laundry for hostels')).toBeVisible();
 
   await button(page, 'Settings').click();
+  await button(page, 'Sign out everywhere').click();
+  await signIn(page, 'asha@example.com');
+  await expect(text(page, 'Shared laundry for hostels')).toBeVisible();
+
+  await button(page, 'Settings').click();
   await button(page, 'Delete my account').click();
   await button(page, 'Delete everything').click();
   await expect(field(page, 'Email')).toBeVisible();

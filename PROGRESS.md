@@ -7,6 +7,7 @@ Read CLAUDE.md first, then this file, then the current phase in implementation-p
 
 - **Current phase:** none. Phases 0 to 5 are done
 - **Next action:** STOPPED at the Docker question in CLAUDE.md. Wait for "OK" or "Not now", then continue with Phase 6
+- **Read before Phases 6, 7, 9 and 10:** docs/sanath-build.md, the good parts of Sanath's build and how to use them
 - **CI visibility:** yes, through `gh run list` and `gh run view`
 
 ## Environment
@@ -237,9 +238,25 @@ sends them in batches. Then the screens move from the mock to the real API.
 
 ---
 
+## Between Phases 5 and 6: the best of Sanath's build
+
+The founder asked on 23 December 2026 to use the good parts of <https://github.com/Sanath1121/Investinder>. What
+fits finished phases is built. The rest waits for its phase in docs/sanath-build.md.
+
+| Check | Result | Proof |
+|---|---|---|
+| The API keeps serving without Redis, and refuses sign-in tries it cannot count. | TODO | |
+| `/ready` says no when the database fails or hangs, while `/health` stays up. | TODO | |
+| Closing runs once, in order, and never hangs. | TODO | |
+| Long answers are compressed. | TODO | |
+| Signing out everywhere ends every session of that person only. | TODO | |
+| A broken screen offers a way back. | TODO | |
+
+---
+
 ## Phase 6: Matches, chat, meetings and notifications
 
-**Plan:** not written yet
+**Plan:** not written yet. Start from docs/sanath-build.md, "Use in Phase 6"
 
 **Steps**
 
@@ -264,7 +281,7 @@ sends them in batches. Then the screens move from the mock to the real API.
 
 ## Phase 7: Trust, safety, admin and privacy
 
-**Plan:** not written yet
+**Plan:** not written yet. Start from docs/sanath-build.md, "Use in Phase 7"
 
 **Steps**
 

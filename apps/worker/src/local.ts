@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { buildApp, providersFrom, readConfig } from '@investinder/api';
 import { openLocalDb } from '@investinder/db/local';
 import {
+  closeOnSignal,
   createConsoleMailer,
   createLocalStorage,
   createLocalTranscoder,
@@ -66,12 +67,7 @@ logger.info(
   'local API and worker ready. Emails, with sign-in codes, are printed here',
 );
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => {
-    stop();
-    void app
-      .close()
-      .then(() => local.close())
-      .then(() => process.exit(0));
-  });
-}
+closeOnSignal({
+  steps: { jobs: stop, http: () => app.close(), database: () => local.close() },
+  log,
+});

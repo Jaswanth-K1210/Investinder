@@ -107,6 +107,18 @@ describe('sign-in', () => {
     expect((await refresh(b.refreshToken)).status).toBe(401);
   });
 
+  it('signs one person out everywhere, and nobody else', async () => {
+    const [phone, laptop] = [await h.signIn('a@example.com'), await h.signIn('a@example.com')];
+    const other = await h.signIn('b@example.com');
+    expect((await h.call(null, 'POST', '/auth/logout-everywhere')).status).toBe(401);
+    expect((await h.call(phone, 'POST', '/auth/logout-everywhere')).status).toBe(204);
+    expect((await refresh(phone.refreshToken)).status).toBe(401);
+    expect((await refresh(laptop.refreshToken)).status).toBe(401);
+    expect((await refresh(other.refreshToken)).status).toBe(200);
+    // Signing in again starts a session that works.
+    expect((await refresh((await h.signIn('a@example.com')).refreshToken)).status).toBe(200);
+  });
+
   it('accepts a code once, for 10 minutes, with 5 tries', async () => {
     const email = 'asha@example.com';
     const start = () => h.call(null, 'POST', '/auth/email/start', { email });

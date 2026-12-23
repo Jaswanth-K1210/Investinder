@@ -1,5 +1,6 @@
 import { connect } from '@investinder/db';
 import {
+  closeOnSignal,
   createBullQueue,
   mediaFromEnv,
   QUEUE_NAME,
@@ -29,10 +30,9 @@ await queue.enqueue('streak.sweep', {}, { jobId: 'streak-sweep-start' });
 await queue.enqueue('heartbeat', { sentAt: new Date().toISOString() });
 logger.info('worker started');
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => {
-    void Promise.all([stop(), queue.close()])
-      .then(() => db.$disconnect())
-      .then(() => process.exit(0));
-  });
-}
+closeOnSignal({
+  steps: { jobs: stop, queue: () => queue.close(), database: () => db.$disconnect() },
+  // A long video can take more than this. Its job then runs again on the next worker.
+  limitMs: 25_000,
+  log,
+});

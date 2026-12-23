@@ -7,6 +7,7 @@ export * from './media/from-env';
 export * from './media/process-post';
 export * from './media/transcoder';
 export * from './queue/types';
+export * from './shutdown';
 export * from './storage/local';
 export * from './streaks';
 export * from './storage/s3';

@@ -146,3 +146,22 @@ test('the feed works with buttons alone and pages one reel at a time', async ({ 
   await button(page, 'Next reel').click();
   await expect(page.getByTestId('reel-kisan-kosh')).toBeInViewport({ ratio: 0.95 });
 });
+
+test('a broken screen offers a way back instead of a blank page', async ({ page }) => {
+  await switchTo(page, 'startup');
+  await expect(tab(page, 'Analytics')).toBeVisible();
+  // Analytics formats its numbers with this, so the screen breaks while it is drawn.
+  await page.evaluate(() => {
+    const real = Number.prototype.toLocaleString;
+    Object.assign(window, { repair: () => (Number.prototype.toLocaleString = real) });
+    Number.prototype.toLocaleString = () => {
+      throw new Error('broken on purpose');
+    };
+  });
+  await tab(page, 'Analytics').click();
+  await expect(text(page, 'Something went wrong')).toBeVisible();
+  await expect(page.getByText('broken on purpose')).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { repair(): void }).repair());
+  await button(page, 'Start again').click();
+  await expect(tab(page, 'Profile')).toBeVisible();
+});

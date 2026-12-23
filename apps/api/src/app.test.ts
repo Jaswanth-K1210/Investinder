@@ -1,6 +1,8 @@
-import { healthSchema } from '@investinder/contracts';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { gunzipSync } from 'node:zlib';
+import { healthSchema, readinessSchema } from '@investinder/contracts';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { readConfig } from './config';
+import { connectRedis } from './redis';
 import { createHarness, type Harness } from './testing/harness';
 
 describe('api', () => {
@@ -12,6 +14,23 @@ describe('api', () => {
     const { status, body } = await h.call(null, 'GET', '/health');
     expect(status).toBe(200);
     expect(healthSchema.parse(body).time).toBe('2026-12-23T06:00:00.000Z');
+  });
+  it('GET /ready answers when the database does', async () => {
+    const { status, body } = await h.call(null, 'GET', '/ready');
+    expect([status, readinessSchema.parse(body)]).toEqual([200, { status: 'ready' }]);
+  });
+  it('compresses long answers for apps that ask for it, and leaves short ones alone', async () => {
+    const { slug } = await h.founder('Asha', { about: 'Boxes that come back. '.repeat(40).trim() });
+    const url = `/startups/${slug}`;
+    const get = (path: string, encoding: string) =>
+      h.app.inject({ url: path, headers: { 'accept-encoding': encoding } });
+    const plain = await get(url, 'identity');
+    const packed = await get(url, 'gzip, br');
+    expect(plain.headers['content-encoding']).toBeUndefined();
+    expect(packed.headers['content-encoding']).toBe('gzip');
+    expect(gunzipSync(packed.rawPayload).toString()).toBe(plain.body);
+    expect(packed.rawPayload.length).toBeLessThan(plain.rawPayload.length);
+    expect((await get('/health', 'gzip')).headers['content-encoding']).toBeUndefined();
   });
   it('allows only listed web origins', async () => {
     const ask = (origin: string) => h.app.inject({ url: '/health', headers: { origin } });
@@ -57,6 +76,42 @@ describe('api', () => {
       status = (await h.call(busy, 'GET', '/me')).status;
     expect(status).toBe(429);
     expect((await h.call(other, 'GET', '/me')).status).toBe(200);
+  });
+});
+
+describe('when something it depends on is down', () => {
+  let h: Harness;
+  // Nothing listens on port 1, so this is what the API sees during a Redis outage.
+  const redis = connectRedis('redis://127.0.0.1:1');
+  redis.on('error', () => undefined);
+  beforeAll(async () => void (h = await createHarness({}, { redis })));
+  afterEach(() => vi.restoreAllMocks());
+  afterAll(async () => {
+    redis.disconnect();
+    await h.close();
+  });
+  const ready = async () => {
+    const { status, body } = await h.call(null, 'GET', '/ready');
+    return [status, readinessSchema.parse(body).status];
+  };
+
+  it('keeps serving without Redis, and says so', async () => {
+    expect(await ready()).toEqual([200, 'degraded']);
+    expect((await h.call(null, 'GET', '/startups/nobody')).status).toBe(404);
+  });
+  it('refuses sign-in tries that it cannot count', async () => {
+    const { status } = await h.call(null, 'POST', '/auth/email/start', { email: 'a@example.com' });
+    expect(status).toBe(500);
+    expect(h.mailer.sent).toHaveLength(0);
+  });
+  it('is not ready without the database, whether it fails or hangs, but is still alive', async () => {
+    const ask = vi.spyOn(h.test.db, '$queryRaw');
+    ask.mockRejectedValueOnce(new Error('connection refused'));
+    expect(await ready()).toEqual([503, 'unavailable']);
+    ask.mockReturnValueOnce(new Promise(() => undefined) as never);
+    expect(await ready()).toEqual([503, 'unavailable']);
+    expect((await h.call(null, 'GET', '/health')).status).toBe(200);
+    expect(await ready()).toEqual([200, 'degraded']);
   });
 });
 

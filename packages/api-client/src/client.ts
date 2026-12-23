@@ -42,6 +42,8 @@ export interface ApiClient {
     ): Promise<Account>;
     withLinkedIn(input: { code: string; redirectUri: string }): Promise<Account>;
     signOut(): Promise<void>;
+    /** Ends every session of this person. Needs a connection, unlike signOut. */
+    signOutEverywhere(): Promise<void>;
   };
   account: {
     get(): Promise<Account>;

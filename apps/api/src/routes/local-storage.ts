@@ -28,7 +28,7 @@ export const localStorageRoutes = (storage: LocalStorage) =>
     );
     app.get<{ Params: { '*': string } }>(
       '/local-storage/*',
-      { config: { access: 'public', rateLimit: false } },
+      { config: { access: 'public', rateLimit: false }, compress: false },
       async (request, reply) => {
         const path = await storage.publicFile(request.params['*']);
         if (!path) throw new HttpError(404, 'not_found');

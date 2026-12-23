@@ -11,7 +11,10 @@ import { loadAccount, publicAccount } from '../accounts';
 import type { Services } from '../services';
 import { parse } from '../validate';
 
-const strict = (max: number) => ({ rateLimit: { max, timeWindow: '10 minutes' } });
+/** If tries cannot be counted, because Redis is down, nobody gets to try. */
+const strict = (max: number) => ({
+  rateLimit: { max, timeWindow: '10 minutes', skipOnError: false },
+});
 
 export function authRoutes(app: FastifyInstance, services: Services): void {
   const { db, tokens, signIn, emailCodes, config } = services;
@@ -72,4 +75,13 @@ export function authRoutes(app: FastifyInstance, services: Services): void {
     await tokens.revoke(parse(refreshSchema, request.body).refreshToken);
     return reply.code(204).send();
   });
+  /** For a lost phone. Access tokens cannot be called back, so others stop within 15 minutes. */
+  app.post(
+    '/auth/logout-everywhere',
+    { config: { access: 'signed_in' } },
+    async (request, reply) => {
+      await tokens.revokeAll(request.account.id);
+      return reply.code(204).send();
+    },
+  );
 }

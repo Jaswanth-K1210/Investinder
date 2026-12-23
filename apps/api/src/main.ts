@@ -1,5 +1,6 @@
 import { connect } from '@investinder/db';
 import {
+  closeOnSignal,
   createBullQueue,
   createConsoleMailer,
   createSesMailer,
@@ -7,10 +8,10 @@ import {
   QUEUE_NAME,
   type Jobs,
 } from '@investinder/server';
-import { Redis } from 'ioredis';
 import { buildApp } from './app';
 import { providersFrom } from './auth/providers';
 import { readConfig } from './config';
+import { closeRedis, connectRedis } from './redis';
 
 const config = readConfig(process.env);
 const { DATABASE_URL: databaseUrl, REDIS_URL: redisUrl } = process.env;
@@ -18,7 +19,8 @@ if (!databaseUrl || !redisUrl)
   throw new Error('DATABASE_URL and REDIS_URL are required. For local work run: pnpm dev:local');
 
 const db = connect(databaseUrl);
-const redis = new Redis(redisUrl, { maxRetriesPerRequest: 1 });
+const redis = connectRedis(redisUrl);
+redis.on('error', (error) => app.log.warn({ error: error.name }, 'redis connection problem'));
 const queue = createBullQueue<Jobs>(redisUrl, QUEUE_NAME);
 const app = await buildApp({
   db,
@@ -36,11 +38,12 @@ const app = await buildApp({
 });
 await app.listen({ host: config.host, port: config.port });
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => {
-    void app
-      .close()
-      .then(() => Promise.all([db.$disconnect(), redis.quit(), queue.close()]))
-      .then(() => process.exit(0));
-  });
-}
+closeOnSignal({
+  steps: {
+    http: () => app.close(),
+    queue: () => queue.close(),
+    redis: () => closeRedis(redis),
+    database: () => db.$disconnect(),
+  },
+  log: (message, details) => app.log.error(details, message),
+});

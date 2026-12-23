@@ -65,6 +65,10 @@ export function createRealClient(transport: Transport): ApiClient {
       withIdToken: (provider, input) => signIn(`/auth/${provider}`, input),
       withLinkedIn: (input) => signIn('/auth/linkedin', input),
       signOut: () => transport.signOut(),
+      signOutEverywhere: async () => {
+        await transport.request('POST', '/auth/logout-everywhere');
+        await transport.setTokens(null);
+      },
     },
     account: {
       get: () => ask(accountSchema, 'GET', '/me'),

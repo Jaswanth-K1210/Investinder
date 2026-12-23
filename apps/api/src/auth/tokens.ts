@@ -14,6 +14,7 @@ export interface TokenService {
   issue(userId: string): Promise<Tokens>;
   refresh(refreshToken: string): Promise<Tokens>;
   revoke(refreshToken: string): Promise<void>;
+  /** Ends every session of this person, on every device. */
   revokeAll(userId: string): Promise<void>;
   /** The user id, or null when the token is missing, wrong or old. */
   verify(accessToken: string): Promise<string | null>;
@@ -106,10 +107,15 @@ export function createTokenService(deps: {
     },
 
     async revokeAll(userId) {
-      await db.refreshToken.updateMany({
-        where: { userId, revokedAt: null },
-        data: { revokedAt: now() },
-      });
+      // A device that refreshes at this very moment can add a token that the first pass does not
+      // see yet, so look again until nothing is left.
+      let ended: number;
+      do {
+        ({ count: ended } = await db.refreshToken.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: now() },
+        }));
+      } while (ended > 0);
     },
 
     async verify(accessToken) {

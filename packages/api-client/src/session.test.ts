@@ -1,6 +1,6 @@
 import type { Tokens } from '@investinder/contracts';
 import { describe, expect, it, vi } from 'vitest';
-import { createMemoryTokenStore, createTransport } from './index';
+import { createMemoryTokenStore, createRealClient, createTransport } from './index';
 
 const start = Date.parse('2026-12-23T00:00:00Z');
 const make = (n: number, at = start): Tokens => ({
@@ -77,5 +77,19 @@ describe('transport', () => {
       reason: 'too_soon',
       retryAt: '2027-01-01T00:00:00.000Z',
     });
+  });
+  it('forgets the tokens after signing out everywhere, and keeps them when that failed', async () => {
+    const online = await setup(() => new Response(null, { status: 204 }));
+    await createRealClient(online.transport).auth.signOutEverywhere();
+    expect(online.calls).toEqual(['/auth/logout-everywhere Bearer access-1']);
+    expect(await online.tokens.load()).toBeNull();
+
+    const offline = await setup(() => {
+      throw new TypeError('network');
+    });
+    await expect(
+      createRealClient(offline.transport).auth.signOutEverywhere(),
+    ).rejects.toMatchObject({ code: 'offline' });
+    expect(await offline.tokens.load()).not.toBeNull();
   });
 });

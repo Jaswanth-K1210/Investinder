@@ -372,6 +372,7 @@ export function createMockWorld({
         withIdToken: demoOnly,
         withLinkedIn: demoOnly,
         signOut: demoOnly,
+        signOutEverywhere: demoOnly,
       },
       account: {
         get: async (): Promise<Account> => ({
