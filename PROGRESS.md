@@ -245,12 +245,12 @@ fits finished phases is built. The rest waits for its phase in docs/sanath-build
 
 | Check | Result | Proof |
 |---|---|---|
-| The API keeps serving without Redis, and refuses sign-in tries it cannot count. | TODO | |
-| `/ready` says no when the database fails or hangs, while `/health` stays up. | TODO | |
-| Closing runs once, in order, and never hangs. | TODO | |
-| Long answers are compressed. | TODO | |
-| Signing out everywhere ends every session of that person only. | TODO | |
-| A broken screen offers a way back. | TODO | |
+| The API keeps serving without Redis, and refuses sign-in tries it cannot count. | PASSED | `apps/api/src/app.test.ts` "when something it depends on is down", CI run 51271965569 |
+| `/ready` says no when the database fails or hangs, while `/health` stays up. | PASSED | `app.test.ts` "is not ready without the database, whether it fails or hangs", CI run 51271965569 |
+| Closing runs once, in order, and never hangs. | PASSED | `packages/server/src/shutdown.test.ts`. Stopping the real servers with a signal is in docs/docker-pending.md, CI run 51271965569 |
+| Long answers are compressed. | PASSED | `app.test.ts` "compresses long answers for apps that ask for it", CI run 51271965569 |
+| Signing out everywhere ends every session of that person only. | PASSED | `auth.test.ts` "signs one person out everywhere, and nobody else", and on screen in `e2e/live.spec.ts`, CI run 51271965569 |
+| A broken screen offers a way back. | PASSED | `e2e/prototype.spec.ts` "a broken screen offers a way back", in a browser, CI run 51271965569 |
 
 ---
 
